@@ -12,3 +12,5 @@ test('CI construye y prueba los descargables nativos antes de publicar y adjunta
 });
 
 test('las pruebas nativas descubren el archivo generado sin suponer el alias x64/x86_64',async()=>{const workflow=await load('.github/workflows/desktop.yml');assert.match(workflow,/images=\(dist\/La-Previa-\*\.AppImage\)/);assert.match(workflow,/Get-ChildItem dist\/La-Previa-\*-Portable\.exe/);assert.ok(!workflow.includes('linux-x64.AppImage'));});
+
+test('Windows recibe la misma fuente verificada por firma en lugar de una descarga independiente',async()=>{const workflow=await load('.github/workflows/desktop.yml');assert.match(workflow,/needs: sources/);assert.match(workflow,/name: verified-ffmpeg-source/);assert.match(workflow,/VALIDSIG/);assert.match(await load('scripts/fetch-ffmpeg.mjs'),/AbortSignal.timeout\(90000\)/);});

@@ -273,3 +273,7 @@ El usuario pidió crear commits atómicos con cada cambio y ajuste y preguntó s
 ## Corrección CI — nombres de arquitecturas en descargables
 
 La primera compilación Linux generó correctamente AppImage y deb y verificó su contenido. Su prueba de arranque falló al buscar `x64.AppImage`: electron-builder usa `x86_64` para AppImage y `amd64` para deb. Las pruebas descubren ahora el único artefacto generado mediante su patrón, sin asumir esos alias. Se añade regresión para impedir que vuelva el nombre rígido.
+
+## Corrección CI — fuente multimedia compartida
+
+La descarga directa desde ffmpeg.org en el runner Windows se quedaba esperando. Un job previo Linux verifica SHA-256 y firma PGP y entrega el mismo archivo a las dos compilaciones mediante un artefacto interno. Así Windows no depende de esa segunda conexión y ambas plataformas parten de los mismos bytes. La descarga de desarrollo queda acotada a 90 segundos.
