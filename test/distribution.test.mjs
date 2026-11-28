@@ -10,3 +10,5 @@ test('CI construye y prueba los descargables nativos antes de publicar y adjunta
  const workflow=await load('.github/workflows/desktop.yml');assert.match(workflow,/windows-2022/);assert.match(workflow,/ubuntu-22.04/);assert.match(workflow,/needs: build/);assert.match(workflow,/Smoke-test actual Windows portable/);assert.match(workflow,/Smoke-test actual Linux AppImage/);assert.match(workflow,/ffmpeg-8.1.3-source/);assert.ok(!workflow.includes('--no-sandbox'));
  const build=await load('scripts/build-ffmpeg.sh');assert.match(build,/--disable-gpl/);assert.match(build,/--disable-nonfree/);assert.match(build,/COPYING.LGPLv2.1/);assert.ok(!build.includes('--enable-gpl'));
 });
+
+test('las pruebas nativas descubren el archivo generado sin suponer el alias x64/x86_64',async()=>{const workflow=await load('.github/workflows/desktop.yml');assert.match(workflow,/images=\(dist\/La-Previa-\*\.AppImage\)/);assert.match(workflow,/Get-ChildItem dist\/La-Previa-\*-Portable\.exe/);assert.ok(!workflow.includes('linux-x64.AppImage'));});

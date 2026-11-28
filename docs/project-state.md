@@ -269,3 +269,7 @@ El usuario pidió crear commits atómicos con cada cambio y ajuste y preguntó s
 - Datos de escritorio en `userData/catalogs/<hash-de-fuente>`; selección de fuentes mediante diálogo nativo. La biblioteca y el catálogo del desarrollo permanecen excluidos del repositorio y del empaquetado.
 - El renderer no recibe Node ni IPC arbitrario: sandbox, contextIsolation, validación de frame/origen, permiso denegado por defecto y navegación externa bloqueada.
 - Objetivos iniciales: Windows x64 (instalador y portable), Linux x64 (AppImage y deb). No se promete compatibilidad universal con todas las arquitecturas/distribuciones.
+
+## Corrección CI — nombres de arquitecturas en descargables
+
+La primera compilación Linux generó correctamente AppImage y deb y verificó su contenido. Su prueba de arranque falló al buscar `x64.AppImage`: electron-builder usa `x86_64` para AppImage y `amd64` para deb. Las pruebas descubren ahora el único artefacto generado mediante su patrón, sin asumir esos alias. Se añade regresión para impedir que vuelva el nombre rígido.
