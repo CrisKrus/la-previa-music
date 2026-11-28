@@ -137,3 +137,26 @@ Referencias técnicas: [SQLite de Node.js](https://nodejs.org/api/sqlite.html) y
 ### Herramientas multimedia y dispositivos
 
 `FFMPEG_PATH` y `FFPROBE_PATH` permiten indicar los ejecutables multimedia explícitamente, también en rutas con espacios. Si no se especifican se usan las herramientas del `PATH`. El selector de exportación muestra unidades en Windows, puntos de montaje en Linux y `/Volumes` en macOS.
+
+## Aplicación de escritorio
+
+La edición de escritorio usa Electron con Node.js/SQLite incorporados y ejecutables FFmpeg/ffprobe empaquetados: el usuario final no necesita instalar Node.js, npm ni FFmpeg. Se elige una carpeta de música con **Elegir carpeta de música** y después **Actualizar biblioteca**. Los catálogos se guardan en el directorio de datos del usuario, separados por fuente; nunca dentro del instalador ni de la música original. Cambiar de fuente no borra el catálogo anterior.
+
+Desarrollo:
+
+```sh
+npm ci
+npm run desktop
+```
+
+En desarrollo se pueden utilizar ffmpeg/ffprobe del PATH. Para fabricar un paquete autocontenido hay que compilar las herramientas incluidas y después empaquetar en el sistema de destino:
+
+```sh
+npm run media:fetch
+bash scripts/build-ffmpeg.sh linux x64  # win32 x64 en MSYS2 para Windows
+npm run dist
+```
+
+La descarga de FFmpeg verifica un SHA-256 fijado; el código se compila sin componentes GPL/nonfree ni códecs externos. Sus avisos se incluyen en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). No se ha asignado una licencia al código propio por el mero hecho de publicar el repositorio.
+
+El empaquetado usa una lista explícita de archivos: no incluye `src/`, `data/`, backups, tests o documentación de sesiones. La aplicación abre un servidor únicamente en loopback con puerto aleatorio; el renderer tiene sandbox, aislamiento de contexto, Node desactivado y un puente limitado a los selectores nativos de carpetas.

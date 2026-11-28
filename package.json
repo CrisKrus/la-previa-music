@@ -1,6 +1,6 @@
 {
   "name": "la-previa-music",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Biblioteca musical local, clasificación revisable y preparación de fiestas",
@@ -12,7 +12,23 @@
     "dev": "node --watch app/server.mjs",
     "scan": "node app/scan-cli.mjs",
     "test": "node --test test/*.test.mjs",
-    "check": "node --check app/server.mjs && node --check app/catalog.mjs && node --check app/scanner.mjs && node --check app/exporter.mjs && node --check web/app.js && node --check app/classifier.mjs && node --check app/classification-rules.mjs && node --check app/audio-analysis.mjs && node --check app/enrichment.mjs && node --check app/classify-cli.mjs",
-    "classify": "node app/classify-cli.mjs"
+    "check": "node --check app/server.mjs && node --check app/catalog.mjs && node --check app/scanner.mjs && node --check app/exporter.mjs && node --check web/app.js && node --check app/classifier.mjs && node --check app/classification-rules.mjs && node --check app/audio-analysis.mjs && node --check app/enrichment.mjs && node --check app/classify-cli.mjs && node --check desktop/main.mjs && node --check desktop/preload.cjs && node --check desktop/settings.mjs && node --check scripts/fetch-ffmpeg.mjs && node --check scripts/smoke-desktop.mjs && node --check scripts/verify-package.mjs",
+    "classify": "node app/classify-cli.mjs",
+    "desktop": "electron .",
+    "pack": "electron-builder --config build/electron-builder.json --dir --publish never",
+    "dist": "electron-builder --config build/electron-builder.json --publish never",
+    "smoke:desktop": "node scripts/smoke-desktop.mjs",
+    "media:fetch": "node scripts/fetch-ffmpeg.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "main": "desktop/main.mjs",
+  "author": "CrisKrus",
+  "homepage": "https://github.com/CrisKrus/la-previa-music",
+  "license": "UNLICENSED",
+  "overrides": {
+    "minimatch@>=7.0.0 <11.0.1": "11.0.1"
   }
 }

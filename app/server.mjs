@@ -98,7 +98,7 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
       res.writeHead(200,{'Content-Type':selected[1],'Cache-Control':'no-store'});res.end(req.method==='HEAD'?'':content);
     } catch(e) {send(res,e.code==='ENOENT'?404:400,{error:e.code==='EACCES'?'No tienes permiso para acceder a ese directorio.':e.message});}
   });
-  return {server,db,catalog,exporter,token,close:async()=>{await scanPromise;await exporter.pending;await new Promise(r=>server.close(r));db.close();}};
+  return {server,db,catalog,exporter,token,jobs:()=>({scan,exportJob:exporter.job}),close:async()=>{await scanPromise;await exporter.pending;await new Promise(r=>server.close(r));db.close();}};
 }
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const app=createApp();const port=Number(process.env.PORT||4317);

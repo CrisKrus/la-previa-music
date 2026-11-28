@@ -1,0 +1,16 @@
+{
+  "appId": "com.criskrus.laprevia",
+  "productName": "La Previa",
+  "executableName": "la-previa",
+  "asar": true,
+  "directories": {"output": "dist", "buildResources": "build"},
+  "files": ["app/**/*", "web/**/*", "desktop/**/*", "package.json", "THIRD_PARTY_NOTICES.md"],
+  "extraResources": [{"from": "build/vendor/media", "to": "media"}],
+  "artifactName": "La-Previa-${version}-${os}-${arch}.${ext}",
+  "win": {"target": [{"target":"nsis","arch":["x64"]},{"target":"portable","arch":["x64"]}]},
+  "nsis": {"oneClick": false, "perMachine": false, "allowElevation": false, "allowToChangeInstallationDirectory": true, "artifactName": "La-Previa-${version}-windows-${arch}-Setup.exe"},
+  "portable": {"artifactName": "La-Previa-${version}-windows-${arch}-Portable.exe"},
+  "linux": {"target": [{"target":"AppImage","arch":["x64"]},{"target":"deb","arch":["x64"]}], "category":"AudioVideo", "maintainer":"CrisKrus", "synopsis":"Organiza tu música para cada fiesta"},
+  "deb": {"depends":["libgtk-3-0","libnss3","libxss1","libxtst6","libatspi2.0-0","libnotify4","libgbm1","xdg-utils"]},
+  "toolsets": {"appimage":"1.0.3"}
+}

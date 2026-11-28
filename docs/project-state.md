@@ -259,3 +259,13 @@ El usuario pidió crear commits atómicos con cada cambio y ajuste y preguntó s
 - `AGENTS.md` — regla persistente de commits atómicos y protección de datos locales.
 - `.gitignore` — exclusión de música y estado generado (sin cambios en esta sesión).
 - `docs/project-state.md` — registro honesto del inicio del versionado y la nueva preferencia.
+
+## Decisión — publicación pública y escritorio Windows/Linux
+
+- Petición explícita: repositorio público y descargables que arranquen en Windows o Linux sin preparar un entorno de desarrollo.
+- Creado `https://github.com/CrisKrus/la-previa-music` público; el historial inicial y el ajuste multiplataforma se subieron por SSH, sin publicar música ni SQLite.
+- Se elige Electron 45.5.0: comprobado su Node 24.22.3 y `node:sqlite` integrado. Se empaquetan ejecutables FFmpeg/ffprobe separados para no depender del PATH del usuario.
+- FFmpeg 8.1.3 se compila de fuente oficial con SHA-256 fijado, sin GPL/nonfree ni librerías externas de códecs. Se publicará también la fuente exacta y los avisos de terceros. No se impone una licencia nueva al código propio sin una elección del usuario.
+- Datos de escritorio en `userData/catalogs/<hash-de-fuente>`; selección de fuentes mediante diálogo nativo. La biblioteca y el catálogo del desarrollo permanecen excluidos del repositorio y del empaquetado.
+- El renderer no recibe Node ni IPC arbitrario: sandbox, contextIsolation, validación de frame/origen, permiso denegado por defecto y navegación externa bloqueada.
+- Objetivos iniciales: Windows x64 (instalador y portable), Linux x64 (AppImage y deb). No se promete compatibilidad universal con todas las arquitecturas/distribuciones.
