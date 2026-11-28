@@ -2,7 +2,16 @@
 
 Una aplicación local para organizar tu biblioteca musical, preparar fiestas con fecha y copiar selecciones a carpetas o dispositivos. No es un reproductor ni modifica los MP3.
 
-## Abrir la aplicación
+## Descargar para Windows o Linux
+
+Descarga la última versión desde [GitHub Releases](https://github.com/CrisKrus/la-previa-music/releases/latest):
+
+- **Windows x64:** instalador `Setup.exe` o ejecutable `Portable.exe` sin instalación.
+- **Linux x64:** `AppImage` (con permiso de ejecución) o paquete `.deb` para distribuciones compatibles.
+
+Incluyen Node.js y FFmpeg: no necesitas instalar herramientas de desarrollo. Abre la app, pulsa **Elegir carpeta de música** y después **Actualizar biblioteca**. Las descargas no incluyen canciones ni catálogos personales. Consulta los [requisitos y avisos de la distribución](docs/release-notes.md).
+
+## Ejecutar desde el código fuente
 
 Requisitos: **Node.js 24.x**, **ffprobe** y **ffmpeg** en el `PATH`. Están disponibles en el entorno donde se ha desarrollado esta primera versión. Node 24 puede mostrar un aviso de que su módulo SQLite es experimental; es esperado.
 
