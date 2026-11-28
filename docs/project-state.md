@@ -279,3 +279,7 @@ La primera compilación Linux generó correctamente AppImage y deb y verificó s
 La fase de descarga/extracción de FFmpeg en el runner Windows se quedaba esperando; no se había determinado cuál de las dos operaciones era la lenta. Un job previo Linux verifica SHA-256 y firma PGP y entrega el mismo archivo a las dos compilaciones mediante un artefacto interno. Así Windows no depende de esa segunda conexión y ambas plataformas parten de los mismos bytes. La descarga de desarrollo queda acotada a 90 segundos.
 
 El artefacto de fuentes autoriza archivos ocultos únicamente para las dos rutas públicas explícitas de `.build/ffmpeg/` (archivo y firma); de otro modo upload-artifact omitiría el directorio oculto. No se incluye el resto de `.build` ni logs locales.
+
+## Corrección CI — extracción portable
+
+Se elimina el nombre absoluto del archivo en la orden tar: con GNU tar una letra de unidad Windows puede interpretarse como una ubicación remota. Se fija el directorio de trabajo, se pasa solo el nombre relativo del archivo y se acota la extracción a tres minutos, con un mensaje de progreso antes de extraer. La regresión comprueba estos argumentos sin depender del sistema operativo local.
