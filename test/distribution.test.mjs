@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const load=file=>readFile(new URL('../'+file,import.meta.url),'utf8');
+test('la distribución usa un allowlist sin música ni catálogos y artefactos separados',async()=>{
+ const c=JSON.parse(await load('build/electron-builder.json'));
+ assert.ok(c.files.includes('app/**/*'));assert.ok(c.files.includes('desktop/**/*'));assert.ok(!c.files.some(p=>['**/*','src/**/*','data/**/*'].includes(p)));assert.equal(c.extraResources[0].from,'build/vendor/media');assert.notEqual(c.nsis.artifactName,c.portable.artifactName);assert.equal(c.nsis.perMachine,false);
+});
+test('CI construye y prueba los descargables nativos antes de publicar y adjunta fuentes',async()=>{
+ const workflow=await load('.github/workflows/desktop.yml');assert.match(workflow,/windows-2022/);assert.match(workflow,/ubuntu-22.04/);assert.match(workflow,/needs: build/);assert.match(workflow,/Smoke-test actual Windows portable/);assert.match(workflow,/Smoke-test actual Linux AppImage/);assert.match(workflow,/ffmpeg-8.1.3-source/);assert.ok(!workflow.includes('--no-sandbox'));
+ const build=await load('scripts/build-ffmpeg.sh');assert.match(build,/--disable-gpl/);assert.match(build,/--disable-nonfree/);assert.match(build,/COPYING.LGPLv2.1/);assert.ok(!build.includes('--enable-gpl'));
+});

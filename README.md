@@ -160,3 +160,9 @@ npm run dist
 La descarga de FFmpeg verifica un SHA-256 fijado; el código se compila sin componentes GPL/nonfree ni códecs externos. Sus avisos se incluyen en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). No se ha asignado una licencia al código propio por el mero hecho de publicar el repositorio.
 
 El empaquetado usa una lista explícita de archivos: no incluye `src/`, `data/`, backups, tests o documentación de sesiones. La aplicación abre un servidor únicamente en loopback con puerto aleatorio; el renderer tiene sandbox, aislamiento de contexto, Node desactivado y un puente limitado a los selectores nativos de carpetas.
+
+### Descargas públicas y compilación automática
+
+Repositorio: https://github.com/CrisKrus/la-previa-music. Las versiones descargables se publican en **GitHub Releases** al subir un tag `v<versión>` coincidente con `package.json`. El workflow `Build desktop` también construye y prueba los paquetes con cada push a `main` y con pull requests; los artefactos de esas ejecuciones se conservan 14 días.
+
+La release contiene instalador y portátil Windows x64, AppImage y deb Linux x64, SHA-256, fuente exacta de FFmpeg y configuración de compilación. El job que publica solo se ejecuta si las dos plataformas han construido, pasado los tests y arrancado su descargable real con una biblioteca sintética. Véase [información y límites de la distribución](docs/release-notes.md). Los binarios iniciales no están firmados comercialmente; no desactives SmartScreen ni el sandbox de Linux.
