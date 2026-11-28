@@ -297,3 +297,55 @@ El límite de tiempo confirmó que el bloqueo estaba en la extracción con tar, 
 ## Corrección CI — pruebas independientes del sistema
 
 Windows ya compila FFmpeg y pasa el análisis real, pero dos aserciones de infraestructura suponían LF y el extractor Unix. Se normalizan saltos de línea al leer archivos de prueba, se inyecta explícitamente la plataforma del extractor probado y se añade `.gitattributes` para LF estable en el código y scripts. No se relajan las pruebas funcionales ni de arranque.
+
+## Continuidad — validación nativa de la distribución
+
+Repositorio público y cambios de empaquetado subidos hasta `eb91e41`. El AppImage ya superó arranque real, importación del MP3 sintético y análisis PCM en Ubuntu. Windows ya extrae y compila FFmpeg correctamente; se corrigieron dos supuestos de pruebas (LF/plataforma) y está en curso la ejecución `46138663884`. Aún no se ha creado el tag ni publicado la release: se espera primero la validación completa de ambas plataformas. No se ha publicado música ni catálogo real. Engram no está disponible; este documento conserva la continuidad.
+
+## Goal — distribución pública autocontenida
+
+Publicar el repositorio y una primera versión descargable que pueda abrirse en Windows o Linux sin instalar herramientas de desarrollo.
+
+## Instructions
+
+- Mantener los commits atómicos solicitados por el usuario y publicar únicamente código, infraestructura y recursos sintéticos.
+- No incluir los MP3 originales, SQLite ni decisiones personales en repositorio, artefactos o releases.
+
+## Discoveries
+
+- Electron 45.5.0 incorpora Node 24.22.3 y SQLite suficiente para mantener el backend sin un proceso Node separado.
+- La configuración de FFmpeg debe habilitar el componente `pcm_f32le`, aunque el formato de salida CLI se llame `f32le`.
+- Los nombres de arquitectura generados por electron-builder no son uniformes entre AppImage y deb; las pruebas buscan el artefacto generado sin asumirlos.
+- La extracción con tar en Windows se bloqueó; 7-Zip en dos fases xz/tar resolvió el problema, con límites de tiempo.
+- La validación de escritorio en CI abre el descargable, carga la interfaz e importa/analiza audio sintético. No sustituye una revisión visual humana ni pruebas en todas las distribuciones/equipos.
+
+## Accomplished
+
+- Repositorio público: `https://github.com/CrisKrus/la-previa-music`, rama `main`, remoto SSH `origin`.
+- Aplicación Electron autocontenida para Windows x64 (NSIS y portable) y Linux x64 (AppImage y deb), con selecciones nativas de carpetas y catálogos persistentes separados por biblioteca.
+- Renderer con sandbox, aislamiento de contexto y Node desactivado; IPC limitado a selectores de carpeta con validación de origen/frame.
+- FFmpeg/ffprobe compilados de fuente oficial 8.1.3, SHA-256 fijado y firma PGP verificada, sin componentes GPL/nonfree. Avisos y configuración incorporados; fuente exacta adjunta a la distribución.
+- GitHub Actions con fuentes verificadas compartidas, compilación nativa en Windows Server 2022/Ubuntu 22.04, verificación de privacidad de paquetes y publicación condicionada a ambas plataformas.
+- Ejecución `46138663884` completada correctamente: 67 pruebas en Windows y Linux, auditoría npm sin vulnerabilidades y arranque de portable/AppImage con importación y análisis real del tono sintético.
+- Validación local final: `npm run check`, 67 pruebas y `npm audit --audit-level=moderate` correctos. La música y el catálogo reales no se han usado en las pruebas ni añadido a Git.
+- Tag anotado `v0.2.0` creado sobre el commit validado `eb91e41` y subido; ejecución de publicación `46139281371` terminada correctamente en ambas plataformas y en el job de release.
+- Release pública publicada: `https://github.com/CrisKrus/la-previa-music/releases/tag/v0.2.0`, con los cuatro descargables, dos configuraciones de compilación, fuente FFmpeg y firma, y `SHA256SUMS.txt`. Los ocho assets del manifiesto coinciden con los hashes SHA-256 informados por GitHub. El repositorio sigue siendo público (`isPrivate: false`).
+
+## Next Steps
+
+1. Descargar la versión desde GitHub Releases y seleccionar una carpeta de música local; no requiere instalar Node.js ni FFmpeg.
+2. Probar interactivamente la experiencia completa en equipos de usuario (selector, clasificación, listas compartidas y exportación), sin desactivar protecciones del sistema.
+3. Elegir una licencia para el código propio si se desea autorizar reutilización; sigue `UNLICENSED`. Firma comercial de binarios y arquitecturas ARM/32 bits no configuradas.
+
+## Relevant Files
+
+- `desktop/main.mjs`, `desktop/preload.cjs`, `desktop/settings.mjs` — aplicación nativa, seguridad y persistencia por fuente.
+- `app/runtime.mjs` — resolución multiplataforma de herramientas y dispositivos.
+- `web/app.js` — integración con selectores nativos sin romper modo web.
+- `build/electron-builder.json` — formatos descargables y contenido permitido.
+- `scripts/fetch-ffmpeg.mjs`, `scripts/build-ffmpeg.sh` — fuentes exactas y compilación de FFmpeg.
+- `scripts/verify-package.mjs`, `scripts/smoke-desktop.mjs` — privacidad y arranque de binarios reales.
+- `.github/workflows/desktop.yml` — construcción, pruebas y GitHub Releases automatizados.
+- `THIRD_PARTY_NOTICES.md`, `docs/release-notes.md`, `README.md` — licencias, instrucciones y límites.
+- `test/distribution.test.mjs`, `test/desktop.test.mjs` — regresiones de distribución y escritorio.
+- `.gitattributes`, `.gitignore`, `package.json` y lockfiles — portabilidad, exclusiones y dependencias fijadas.
