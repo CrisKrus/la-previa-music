@@ -9,6 +9,7 @@ import { openDatabase } from './database.mjs';
 import { Catalog } from './catalog.mjs';
 import { scanLibrary } from './scanner.mjs';
 import { Exporter } from './exporter.mjs';
+import { directoryShortcuts } from './runtime.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.join(root,'src')),dataDir=path.resolve(process.env.DATA_DIR || path.join(root,'data'))}={}) {
   const db=openDatabase(path.join(dataDir,'library.sqlite'));
@@ -45,7 +46,7 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
           if(!path.isAbsolute(requested)) throw new Error('El directorio debe ser absoluto.');
           const current=await realpath(requested);
           const entries=await readdir(current,{withFileTypes:true});
-          return send(res,200,{path:current,parent:path.dirname(current),shortcuts:[{name:'Inicio',path:os.homedir()},{name:'Dispositivos',path:'/Volumes'}],directories:entries.filter(e=>e.isDirectory()&&!e.name.startsWith('.')).map(e=>({name:e.name,path:path.join(current,e.name)})).sort((a,b)=>a.name.localeCompare(b.name,'es'))});
+          return send(res,200,{path:current,parent:path.dirname(current),shortcuts:await directoryShortcuts(),directories:entries.filter(e=>e.isDirectory()&&!e.name.startsWith('.')).map(e=>({name:e.name,path:path.join(current,e.name)})).sort((a,b)=>a.name.localeCompare(b.name,'es'))});
         }
         if(method==='POST' && p==='/api/directories') {
           const input=await body(req);if(typeof input.name!=='string' || !input.name.trim() || input.name.length>100 || /[\/\\\x00-\x1f]/.test(input.name) || ['.','..'].includes(input.name.trim())) throw new Error('Nombre de carpeta no válido.');

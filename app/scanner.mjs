@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { classify } from './classifier.mjs';
 import { safeAnalyzeAudio } from './audio-analysis.mjs';
+import { mediaExecutable } from './runtime.mjs';
 const exec = promisify(execFile);
 const extensions = new Set(['.mp3', '.flac', '.wav', '.m4a', '.aac', '.ogg', '.aiff']);
 export async function hashFile(file) {
@@ -27,7 +28,7 @@ export async function audioFiles(source) {
   return found.sort();
 }
 export async function metadata(file) {
-  const { stdout } = await exec('ffprobe', ['-v', 'error', '-protocol_whitelist', 'file,pipe', '-show_entries', 'format=duration:format_tags:stream=codec_type', '-of', 'json', file], { timeout: 20000, maxBuffer: 1024 * 1024 });
+  const { stdout } = await exec(mediaExecutable('ffprobe'), ['-v', 'error', '-protocol_whitelist', 'file,pipe', '-show_entries', 'format=duration:format_tags:stream=codec_type', '-of', 'json', file], { timeout: 20000, maxBuffer: 1024 * 1024 });
   const result = JSON.parse(stdout);
   if (!result.streams?.some(s => s.codec_type === 'audio')) throw new Error('El archivo no contiene una pista de audio.');
   const tags = Object.fromEntries(Object.entries(result.format?.tags || {}).map(([k,v]) => [k.toLowerCase(), String(v)]));
@@ -47,7 +48,7 @@ export async function scanLibrary({ db, source, onProgress = () => {}, learned =
   const root = await realpath(source);
   const previousRoot = db.prepare("SELECT value FROM settings WHERE key='source_root'").get()?.value;
   if (previousRoot && previousRoot !== root && db.prepare('SELECT count(*) AS n FROM tracks').get().n) throw new Error('Esta base de datos pertenece a otra fuente. Usa un directorio de datos distinto.');
-  await exec('ffprobe', ['-version'], { timeout: 5000 });
+  await exec(mediaExecutable('ffprobe'), ['-version'], { timeout: 5000 });
   const files = await audioFiles(root);
   const state = { running: true, total: files.length, processed: 0, imported: 0, unchanged: 0, errors: 0, current: '', startedAt: new Date().toISOString() };
   onProgress({ ...state });

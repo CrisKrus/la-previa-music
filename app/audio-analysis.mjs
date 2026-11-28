@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { mediaExecutable } from './runtime.mjs';
 const exec = promisify(execFile);
 export const AUDIO_ANALYSIS_VERSION = 'sampled-signal-v1';
 const round = n => Math.round(n * 100) / 100;
@@ -30,7 +31,7 @@ export async function analyzeAudio(file,duration) {
   const length=Math.min(12,duration), offsets=[...new Set((duration<40?[0]:[.20,.50,.75]).map(f=>Math.max(0,Math.min(duration-length,duration*f))))];
   const buffers=[];
   for(const offset of offsets) {
-    const {stdout}=await exec('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-threads','1','-protocol_whitelist','file,pipe','-ss',offset.toFixed(3),'-i',file,'-t',length.toFixed(3),'-map','0:a:0','-vn','-ac','1','-ar','8000','-f','f32le','pipe:1'],{encoding:'buffer',timeout:20000,maxBuffer:2*1024*1024});
+    const {stdout}=await exec(mediaExecutable('ffmpeg'),['-hide_banner','-loglevel','error','-nostdin','-threads','1','-protocol_whitelist','file,pipe','-ss',offset.toFixed(3),'-i',file,'-t',length.toFixed(3),'-map','0:a:0','-vn','-ac','1','-ar','8000','-f','f32le','pipe:1'],{encoding:'buffer',timeout:20000,maxBuffer:2*1024*1024});
     buffers.push(stdout);
   }
   return measureSamples(buffers);

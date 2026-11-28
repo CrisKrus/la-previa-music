@@ -133,3 +133,7 @@ Aplicación local sin dependencias externas de ejecución: HTTP y SQLite de Node
 Consulta [decisiones y estado del proyecto](docs/project-state.md) para continuar el desarrollo.
 
 Referencias técnicas: [SQLite de Node.js](https://nodejs.org/api/sqlite.html) y [ffprobe](https://ffmpeg.org/ffprobe.html), [ffmpeg](https://ffmpeg.org/ffmpeg.html) y [copias SQLite con VACUUM INTO](https://www.sqlite.org/lang_vacuum.html).
+
+### Herramientas multimedia y dispositivos
+
+`FFMPEG_PATH` y `FFPROBE_PATH` permiten indicar los ejecutables multimedia explícitamente, también en rutas con espacios. Si no se especifican se usan las herramientas del `PATH`. El selector de exportación muestra unidades en Windows, puntos de montaje en Linux y `/Volumes` en macOS.
