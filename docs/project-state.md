@@ -293,3 +293,7 @@ Los paquetes Windows incluyen además los avisos de los runtimes de la cadena Mi
 ## Corrección CI — extractor Windows
 
 El límite de tiempo confirmó que el bloqueo estaba en la extracción con tar, no en la descarga. El runner Windows usa ahora 7-Zip (preinstalado en GitHub) en dos fases xz/tar sin preguntas interactivas. Linux/macOS conservan tar. Se prueban los argumentos y las rutas Windows con espacios.
+
+## Corrección CI — pruebas independientes del sistema
+
+Windows ya compila FFmpeg y pasa el análisis real, pero dos aserciones de infraestructura suponían LF y el extractor Unix. Se normalizan saltos de línea al leer archivos de prueba, se inyecta explícitamente la plataforma del extractor probado y se añade `.gitattributes` para LF estable en el código y scripts. No se relajan las pruebas funcionales ni de arranque.

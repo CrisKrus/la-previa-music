@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-const load=file=>readFile(new URL('../'+file,import.meta.url),'utf8');
+const load=async file=>(await readFile(new URL('../'+file,import.meta.url),'utf8')).replaceAll('\r\n','\n');
 test('la distribución usa un allowlist sin música ni catálogos y artefactos separados',async()=>{
  const c=JSON.parse(await load('build/electron-builder.json'));
  assert.ok(c.files.includes('app/**/*'));assert.ok(c.files.includes('desktop/**/*'));assert.ok(!c.files.some(p=>['**/*','src/**/*','data/**/*'].includes(p)));assert.equal(c.extraResources[0].from,'build/vendor/media');assert.notEqual(c.nsis.artifactName,c.portable.artifactName);assert.equal(c.nsis.perMachine,false);
@@ -17,6 +17,6 @@ test('Windows recibe la misma fuente verificada por firma en lugar de una descar
 
 test('el artefacto de fuentes incluye explícitamente los dos archivos de .build',async()=>{const workflow=await load('.github/workflows/desktop.yml');assert.match(workflow,/name: verified-ffmpeg-source\n\s+include-hidden-files: true/);assert.match(workflow,/\.build\/ffmpeg\/ffmpeg-8.1.3.tar.xz.asc/);});
 
-test('la extracción usa un archivo relativo y un límite de tiempo para ser portable',async()=>{const{extractFFmpeg}=await import('../scripts/fetch-ffmpeg.mjs');const path=await import('node:path');const base=path.resolve('archivos con espacios');let call;extractFFmpeg(path.join(base,'ffmpeg.tar.xz'),base,(...args)=>{call=args;});assert.equal(call[0],'tar');assert.deepEqual(call[1],['-xf','ffmpeg.tar.xz']);assert.equal(call[2].cwd,base);assert.equal(call[2].timeout,180000);});
+test('la extracción usa un archivo relativo y un límite de tiempo para ser portable',async()=>{const{extractFFmpeg}=await import('../scripts/fetch-ffmpeg.mjs');const path=await import('node:path');const base=path.resolve('archivos con espacios');let call;extractFFmpeg(path.join(base,'ffmpeg.tar.xz'),base,(...args)=>{call=args;},'linux');assert.equal(call[0],'tar');assert.deepEqual(call[1],['-xf','ffmpeg.tar.xz']);assert.equal(call[2].cwd,base);assert.equal(call[2].timeout,180000);});
 
 test('Windows extrae xz y tar con 7-Zip, sin invocar el tar que se bloquea en el runner',async()=>{const{extractFFmpegWindows}=await import('../scripts/fetch-ffmpeg.mjs');const calls=[];extractFFmpegWindows('D:\\a\\ffmpeg.tar.xz','D:\\a',(...args)=>calls.push(args),'C:\\Program Files');assert.equal(calls.length,2);assert.equal(calls[0][0],'C:\\Program Files\\7-Zip\\7z.exe');assert.equal(calls[0][1][1],'ffmpeg.tar.xz');assert.equal(calls[1][1][1],'ffmpeg.tar');assert.ok(calls.every(c=>c[1].includes('-y')));});

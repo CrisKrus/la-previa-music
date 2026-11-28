@@ -10,8 +10,8 @@ export function extractFFmpegWindows(archive,base,run=execFileSync,programFiles=
  run(sevenZip,['x',name,'-y','-aoa','-bso0','-bsp0'],options);
  run(sevenZip,['x',name.replace(/\.xz$/,''),'-y','-aoa','-bso0','-bsp0'],options);
 }
-export function extractFFmpeg(archive,base,run=execFileSync){
- if(process.platform==='win32')return extractFFmpegWindows(archive,base,run);
+export function extractFFmpeg(archive,base,run=execFileSync,platform=process.platform){
+ if(platform==='win32')return extractFFmpegWindows(archive,base,run);
  run('tar',['-xf',path.basename(archive)],{cwd:base,stdio:'inherit',timeout:180000});
 }
 export async function fetchFFmpeg(root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')){
