@@ -283,3 +283,7 @@ El artefacto de fuentes autoriza archivos ocultos únicamente para las dos rutas
 ## Corrección CI — extracción portable
 
 Se elimina el nombre absoluto del archivo en la orden tar: con GNU tar una letra de unidad Windows puede interpretarse como una ubicación remota. Se fija el directorio de trabajo, se pasa solo el nombre relativo del archivo y se acota la extracción a tres minutos, con un mensaje de progreso antes de extraer. La regresión comprueba estos argumentos sin depender del sistema operativo local.
+
+## Corrección CI — salida PCM de FFmpeg
+
+El AppImage ya arrancaba su ventana y servidor, pero el análisis de audio fallaba: el nombre de componente de configuración del muxer es `pcm_f32le`, aunque su nombre de formato CLI es `f32le`. Se corrige la compilación, se comprueba la presencia del formato al construir/verificar el paquete y se añade una prueba que decodifica realmente el tono sintético a PCM. La prueba de arranque mantiene también esta comprobación, sin esconder fallos tras el fallback de clasificación.
