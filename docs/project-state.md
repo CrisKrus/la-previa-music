@@ -276,4 +276,6 @@ La primera compilación Linux generó correctamente AppImage y deb y verificó s
 
 ## Corrección CI — fuente multimedia compartida
 
-La descarga directa desde ffmpeg.org en el runner Windows se quedaba esperando. Un job previo Linux verifica SHA-256 y firma PGP y entrega el mismo archivo a las dos compilaciones mediante un artefacto interno. Así Windows no depende de esa segunda conexión y ambas plataformas parten de los mismos bytes. La descarga de desarrollo queda acotada a 90 segundos.
+La fase de descarga/extracción de FFmpeg en el runner Windows se quedaba esperando; no se había determinado cuál de las dos operaciones era la lenta. Un job previo Linux verifica SHA-256 y firma PGP y entrega el mismo archivo a las dos compilaciones mediante un artefacto interno. Así Windows no depende de esa segunda conexión y ambas plataformas parten de los mismos bytes. La descarga de desarrollo queda acotada a 90 segundos.
+
+El artefacto de fuentes autoriza archivos ocultos únicamente para las dos rutas públicas explícitas de `.build/ffmpeg/` (archivo y firma); de otro modo upload-artifact omitiría el directorio oculto. No se incluye el resto de `.build` ni logs locales.
