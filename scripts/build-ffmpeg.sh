@@ -19,6 +19,10 @@ make -j "${JOBS:-4}" "ffmpeg$EXT" "ffprobe$EXT"
 cp "ffmpeg$EXT" "ffprobe$EXT" "$OUT/"
 cp "$SOURCE/COPYING.LGPLv2.1" "$OUT/COPYING.LGPLv2.1"
 cp "$SOURCE/LICENSE.md" "$OUT/FFmpeg-LICENSE.md"
+if [[ "$PLATFORM" == "win32" ]]; then
+ mkdir -p "$OUT/toolchain-licenses"
+ cp -R /mingw64/share/licenses/. "$OUT/toolchain-licenses/"
+fi
 printf 'FFmpeg 8.1.3, código sin modificar.\nFuente: https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz\nSHA-256: 7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3\n\nconfigure ' > "$OUT/BUILD-CONFIGURATION.txt"
 printf '%q ' "${CONFIG[@]}" >> "$OUT/BUILD-CONFIGURATION.txt"
 printf '\n\n' >> "$OUT/BUILD-CONFIGURATION.txt"

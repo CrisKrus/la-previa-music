@@ -287,3 +287,5 @@ Se elimina el nombre absoluto del archivo en la orden tar: con GNU tar una letra
 ## Corrección CI — salida PCM de FFmpeg
 
 El AppImage ya arrancaba su ventana y servidor, pero el análisis de audio fallaba: el nombre de componente de configuración del muxer es `pcm_f32le`, aunque su nombre de formato CLI es `f32le`. Se corrige la compilación, se comprueba la presencia del formato al construir/verificar el paquete y se añade una prueba que decodifica realmente el tono sintético a PCM. La prueba de arranque mantiene también esta comprobación, sin esconder fallos tras el fallback de clasificación.
+
+Los paquetes Windows incluyen además los avisos de los runtimes de la cadena MinGW/GCC bajo `resources/media/toolchain-licenses`; el verificador exige que el directorio esté presente.

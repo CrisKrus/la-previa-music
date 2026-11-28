@@ -12,5 +12,6 @@ for(const tool of ['ffmpeg','ffprobe']){
  const binary=path.join(resources,'media',tool+(process.platform==='win32'?'.exe':''));await access(binary);execFileSync(binary,['-version'],{stdio:'ignore'});
  if(tool==='ffmpeg'&&!/\bf32le\b/.test(execFileSync(binary,['-hide_banner','-muxers'],{encoding:'utf8'})))throw new Error('FFmpeg no incluye la salida PCM necesaria para analizar audio.');
 }
+if(process.platform==='win32')await access(path.join(resources,'media/toolchain-licenses'));
 const license=await readFile(path.join(resources,'media','COPYING.LGPLv2.1'),'utf8');if(!license.includes('GNU LESSER GENERAL PUBLIC LICENSE'))throw new Error('Falta la licencia de FFmpeg.');
 console.log('PACKAGE_VERIFIED: sin música, catálogos ni datos privados; herramientas y licencias presentes.');
