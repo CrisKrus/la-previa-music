@@ -289,3 +289,7 @@ Se elimina el nombre absoluto del archivo en la orden tar: con GNU tar una letra
 El AppImage ya arrancaba su ventana y servidor, pero el análisis de audio fallaba: el nombre de componente de configuración del muxer es `pcm_f32le`, aunque su nombre de formato CLI es `f32le`. Se corrige la compilación, se comprueba la presencia del formato al construir/verificar el paquete y se añade una prueba que decodifica realmente el tono sintético a PCM. La prueba de arranque mantiene también esta comprobación, sin esconder fallos tras el fallback de clasificación.
 
 Los paquetes Windows incluyen además los avisos de los runtimes de la cadena MinGW/GCC bajo `resources/media/toolchain-licenses`; el verificador exige que el directorio esté presente.
+
+## Corrección CI — extractor Windows
+
+El límite de tiempo confirmó que el bloqueo estaba en la extracción con tar, no en la descarga. El runner Windows usa ahora 7-Zip (preinstalado en GitHub) en dos fases xz/tar sin preguntas interactivas. Linux/macOS conservan tar. Se prueban los argumentos y las rutas Windows con espacios.

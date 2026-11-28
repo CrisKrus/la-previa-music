@@ -153,7 +153,7 @@ En desarrollo se pueden utilizar ffmpeg/ffprobe del PATH. Para fabricar un paque
 
 ```sh
 npm run media:fetch
-bash scripts/build-ffmpeg.sh linux x64  # win32 x64 en MSYS2 para Windows
+bash scripts/build-ffmpeg.sh linux x64  # win32 x64 en MSYS2 para Windows, con 7-Zip instalado
 npm run dist
 ```
 

@@ -4,9 +4,14 @@ import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 export const FFMPEG={version:'8.1.3',sha256:'7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3'};
+export function extractFFmpegWindows(archive,base,run=execFileSync,programFiles=process.env.ProgramFiles||'C:\\Program Files'){
+ const sevenZip=path.win32.join(programFiles,'7-Zip','7z.exe'),name=path.win32.basename(archive);
+ const options={cwd:base,stdio:'inherit',timeout:180000};
+ run(sevenZip,['x',name,'-y','-aoa','-bso0','-bsp0'],options);
+ run(sevenZip,['x',name.replace(/\.xz$/,''),'-y','-aoa','-bso0','-bsp0'],options);
+}
 export function extractFFmpeg(archive,base,run=execFileSync){
- // A drive letter in a GNU tar input can be mistaken for a remote archive.
- // Extract from the archive directory using a relative filename on every OS.
+ if(process.platform==='win32')return extractFFmpegWindows(archive,base,run);
  run('tar',['-xf',path.basename(archive)],{cwd:base,stdio:'inherit',timeout:180000});
 }
 export async function fetchFFmpeg(root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')){
