@@ -1,0 +1,224 @@
+# Estado y decisiones — primera versión
+
+## Objetivo
+
+La Previa organiza una biblioteca de canciones original, ofrece propuestas revisables, prepara varias organizaciones por fiesta y copia selecciones a un directorio o dispositivo.
+
+## Preferencias y restricciones del usuario
+
+- Fuente actual: los MP3 existentes en `src/` del proyecto.
+- Una canción puede tener varias funciones, géneros y pertenecer a varias listas.
+- Las fiestas **y las listas** tienen fecha para organizar y filtrar. Se guarda además creación/modificación; las fechas de fiesta y lista son independientes.
+- Clasificar la biblioteca inicial y futuras incorporaciones sin obligar a empezar de cero.
+- Permitir verificar/corregir las propuestas y aprovechar esas decisiones.
+- Aprender del contenido y orden de listas, distinguiendo contexto de género.
+- Energía del 1 al 5, no deducida de los BPM; sesiones con olas flexibles, no un horario rígido ni una subida continua.
+- Exportar significa **copiar**, conservando originales y evitando borrados y sobrescrituras.
+
+## Decisiones de arquitectura
+
+- **Local-first**: Node.js 24, SQLite integrada y frontend sin framework. La operación principal necesita acceso a rutas y dispositivos locales; no se publica como Site ni se suben archivos.
+- `src/` conserva su significado de biblioteca musical. El código vive en `app/`, `web/` y `test/`; el estado mutable en `data/`.
+- Fuentes externas y reconocimiento semántico de audio quedan fuera de esta entrega. En la ampliación se añaden mediciones locales de señal (no de género, letras o respuesta colectiva).
+- Se separa la propuesta con evidencia de la clasificación verificada. Verificar y registrar historial se hace en una transacción, también en lotes.
+- Primer aprendizaje interpretable: dos ejemplos distintos por artista/género, compatibilidad con intención y adyacencias de listas actuales. Nunca se transforma silenciosamente una pertenencia a lista en un género global.
+- Exportación con plan efímero, comprobación de cambios/conflictos/espacio, copia exclusiva y manifiesto. No hay sobrescritura ni limpieza destructiva.
+
+## Descubrimientos de la biblioteca
+
+- Inventario inicial: **3.197 MP3**, 12.153.755.879 bytes (~11,32 GiB), sin subdirectorios.
+- Primer análisis completado sin errores de lectura, sin archivos ausentes y sin duplicados exactos SHA-256.
+- Lote v1: 2.535 temas con propuesta de género y 662 sin género. **Ampliación v2: 3.162 con género, 35 pendientes; 3.197 con energía/función propuestas; 59 con etiquetas especiales.**
+- Hay metadatos útiles: título, artista, álbum, fecha, género y algunos TBPM. “Latino” y “Pop” suelen ser amplios; la etiqueta no garantiza el estilo correcto.
+- `ffprobe` ya está instalado. `node:sqlite` está disponible en Node 24.14.0 y emite el aviso experimental esperado.
+- Engram no está expuesto entre las herramientas disponibles en esta sesión; estas decisiones y restricciones se conservan en la documentación del repositorio.
+
+## Accomplished
+
+- Biblioteca real importada en `data/library.sqlite`; segundo análisis deja los 3.197 archivos sin cambios.
+- Interfaz en español para biblioteca, revisión, fiestas, listas, exportación e historial.
+- Fechas obligatorias y filtros por mes, ordenación por fecha y creación/modificación.
+- Clasificación por lotes, edición, registro y deshacer protegido ante cambios posteriores.
+- Reanálisis incremental que conserva verificaciones, identifica nuevas canciones y marca ausencias sin borrarlas.
+- Exportación probada con MP3 sintéticos, incluyendo nombres numerados, M3U8 y manifiesto.
+- Protección básica para servicio local: loopback, Host/Origin, token, CSP y rutas estáticas limitadas.
+- **37 pruebas automatizadas pasan**, más `npm run check`: tests unitarios, API, persistencia, archivos y render aislado. La comprobación visual real está pendiente porque el host de navegador CUA no estaba disponible.
+
+## Next Steps
+
+1. Abrir `npm start`, revisar visualmente en escritorio y móvil, y ajustar la interfaz con feedback real.
+2. Verificar una muestra variada de las propuestas iniciales con el usuario antes de aceptaciones masivas.
+3. Probar el flujo con una fiesta real y una exportación pequeña al dispositivo elegido por el usuario.
+4. Mejorar reconocimiento de cambios de ruta/renombrados conservando clasificación y pertenencia a listas.
+5. Validar y mejorar las heurísticas de señal acústica (ahora confianza baja), reconocimiento por público y aprendizaje negativo antes de ampliar automatismos. Considerar enriquecimiento externo solo con decisión explícita de privacidad.
+6. Considerar paginación del historial completo, cancelar/reanudar exportación e importación a Serato según uso real.
+
+## Relevant Files
+
+- `app/database.mjs` — esquema SQLite y transacciones.
+- `app/scanner.mjs` — escaneo incremental, ffprobe y huellas SHA-256.
+- `app/classifier.mjs` — vocabulario, propuestas conservadoras, validación.
+- `app/catalog.mjs` — biblioteca, fechas, listas, preferencias e historial reversible.
+- `app/exporter.mjs` — vista previa y copia segura al destino local.
+- `app/server.mjs` — API local y frontend estático.
+- `app/scan-cli.mjs` — importación desde terminal.
+- `web/` — interfaz responsive y accesible en español.
+- `test/` — pruebas aisladas y MP3 sintético, sin tocar la música del usuario.
+- `README.md` — arranque, uso, límites, seguridad y copias de seguridad.
+
+## Cierre de esta sesión
+
+- La app se arranca con `npm start` y se abre en `http://127.0.0.1:4317`. El servidor de comprobación se detiene al finalizar.
+- No se han creado fiestas de ejemplo ni aceptado propuestas en el catálogo real; las pruebas usan datos sintéticos aislados.
+- Se han corregido y cubierto con tests la atomicidad de revisión por lotes, la aceptación obsoleta sobre correcciones verificadas, el invalidado del plan al cambiar la fecha, los conflictos M3U8 y los nombres Unicode largos.
+- Próxima acción recomendada: abrir la interfaz y revisar una muestra de propuestas con el usuario; la revisión visual real sigue pendiente.
+
+## Goal — ampliación de clasificación
+
+El usuario pidió clasificar las canciones con todas las etiquetas disponibles y persistir el resultado en la app, no quedarse en una propuesta de implementación.
+
+## Instructions
+
+- Se aplica una clasificación inicial automática a toda la biblioteca como propuestas pendientes de revisión, sin fingir verificaciones humanas ni alimentar el aprendizaje con etiquetas automáticas.
+- Se conservan MP3, correcciones humanas, fiestas, listas y orden existentes.
+
+## Discoveries
+
+- El mapeo v1 omitía `Electro` (306 archivos), Cumbia, Reggae y otros estilos. Se amplió el vocabulario y se corrigió el falso positivo de `reggae` dentro de `reggaeton`.
+- La lectura muestreada con ffmpeg permite obtener medidas simples de señal localmente. Son evidencia orientativa, no una medida validada de energía de pista; la confianza de energía/funciones se mantiene baja.
+- La caché se vincula a SHA-256, tamaño, mtime y versión del analizador. Repetir el lote reutiliza las mediciones en lugar de decodificar otra vez.
+- El usuario ya tenía una fiesta y una lista en el catálogo al ampliar; no se sustituyeron ni se crearon ejemplos en sus datos.
+- El host de navegador sigue no disponible; solo se ha comprobado la interfaz mediante tests de render aislado.
+
+## Accomplished
+
+- Ejecutado el lote sobre las **3.197 canciones**, con medidas acústicas disponibles en todas y propuestas `multilabel-v2` persistidas en SQLite.
+- **3.162 con género, 35 sin género; 3.197 con energía y funciones; 59 con etiquetas especiales**. Etiquetas: 15 imprescindibles, 45 comodines, 50 para cantar, 18 picos, como candidaturas contextuales; hay solapamientos.
+- Las 3.197 siguen pendientes de verificación humana. No se usaron como ejemplos confirmados.
+- Copias de seguridad consistentes antes de cambiar la clasificación en `data/backups/`; informe completo en `data/classification-report.json` y en settings SQLite.
+- UI actualizada con resumen de cobertura, energía propuesta, funciones/etiquetas visibles, filtro de etiquetas especiales y evidencia/confianza por campo en el editor.
+- Nuevas importaciones usan el mismo motor. Actualizar propuestas reutiliza audio guardado y respeta las verificadas.
+- Listas por intención reconocen ahora funciones y etiquetas (`Calentamiento`, `Comodines`, `Para cantar`, etc.), no solo géneros.
+- 37 pruebas pasan; incluyen conservación de verificaciones durante un trabajo, caché, invariantes de audio, versiones, contexto, filtros y recomendaciones.
+- Comprobados tamaños y mtimes: ningún original modificado.
+
+## Next Steps
+
+1. Reiniciar la app si estaba abierta y recargar; revisar una muestra variada de energía/funciones y las 35 sin género.
+2. Validar candidatos a imprescindibles y comodines para el público real; no aceptarlos como universales.
+3. Mejorar perfiles de canciones, estilos y heurísticas con feedback, no forzar cobertura de etiquetas sin evidencia.
+
+## Relevant Files
+
+- `app/audio-analysis.mjs` — extracción de hasta tres muestras y medidas simples de señal.
+- `app/classification-rules.mjs` — perfiles editoriales por artista y canción, con público de referencia.
+- `app/classifier.mjs` — motor multietiqueta v2, confianza/evidencia por campo.
+- `app/enrichment.mjs` — lote incremental con caché y protección de revisiones humanas concurrentes.
+- `app/classify-cli.mjs` — comando `npm run classify`, backup y reporte.
+- `app/database.mjs` — migración v2 de la caché acústica.
+- `app/scanner.mjs` — clasificación de nuevas incorporaciones.
+- `app/catalog.mjs` — recuentos, filtros y sugerencias por funciones/etiquetas.
+- `web/app.js`, `web/styles.css` — evidencia, resumen, filtros y etiquetas visibles.
+- `test/classification.test.mjs` — regresiones del lote y motor ampliado.
+
+## Comprobación final de persistencia
+
+- Se ha abierto una instancia nueva de la API contra el catálogo real y se han comprobado 3.197 energías/funciones, 15 candidatos a imprescindible, 18 energías 5 y 35 pendientes de género. Todos permanecen como propuestas, no verificaciones humanas.
+- `npm test`: 37/37; `npm run check`: correcto. Los servidores temporales de comprobación se han cerrado.
+- Para ver los cambios, reiniciar el proceso de la app si se había iniciado antes de editar el código y recargar el navegador.
+
+## Decisión — listas compartidas entre fiestas (2026-11-28)
+
+- Una lista es una entidad reutilizable: canciones y orden son comunes a todas las fiestas que la usan. No se crean copias al compartirla.
+- Se usa `event_playlists` como relación muchos-a-muchos; su clave compuesta impide enlaces duplicados. Las fechas de lista y fiesta siguen siendo independientes.
+- Quitar una lista de una fiesta solo elimina el enlace. Editar la lista modifica la selección compartida en todas las fiestas.
+- Esquema v3: migra los antiguos `playlists.event_id` sin borrar canciones, metadatos, posiciones o clasificaciones; realiza backup consistente antes de migrar catálogos existentes.
+- Se agregan canciones/duración antes de unir fiestas, evitando que una lista compartida multiplique sus recuentos.
+
+
+## Goal — compartir listas entre fiestas
+
+Permitir reutilizar una lista bien preparada en muchas fiestas sin reconstruir ni copiar su selección.
+
+## Instructions
+
+- Las listas son compartidas, no plantillas copiadas: el contenido y el orden son únicos y sus cambios se reflejan en todas las fiestas que las usan.
+- Mantener fechas independientes de lista y fiesta. Quitar el uso en una fiesta no debe borrar la lista.
+
+## Discoveries
+
+- El modelo anterior `playlists.event_id` solo permitía una fiesta por lista.
+- Unir canciones y fiestas simultáneamente en la consulta de listas multiplicaría canciones y duración. Se agregan las canciones antes de obtener por separado los enlaces a fiestas.
+- El catálogo real tenía al iniciar esta sesión 3.197 canciones, 2 fiestas, 3 listas y 80 posiciones en listas.
+- Engram no está disponible entre las herramientas de esta sesión; la continuidad se mantiene en esta documentación.
+
+## Accomplished
+
+- Migración v3 con copia de seguridad automática, tabla `event_playlists`, clave compuesta e índice inverso. Se rechaza abrir catálogos de esquemas futuros para evitar degradarlos.
+- Migradas las 3 asociaciones existentes del catálogo real. Se compararon huellas lógicas completas de canciones/clasificaciones/audio e historial, metadatos de fiestas/listas y las 80 posiciones: todo conservado. `foreign_key_check` correcto.
+- API para añadir varias listas a una fiesta, usar una lista en varias fiestas y quitar solo un enlace; operaciones atómicas e idempotentes.
+- Metadatos editados sin especificar fiestas conservan enlaces. Una actualización heredada con `event_id` sobre una lista ya compartida se rechaza para no eliminar enlaces sin querer.
+- UI: «Añadir lista existente» en fiesta, «Usar en fiestas» en lista, selector múltiple con búsqueda y opciones ya añadidas deshabilitadas, editor con varias fiestas y listado de usos/fechas.
+- Exportación basada en las listas enlazadas: mismo orden en cada fiesta, sin multiplicar copias dentro de una fiesta y con invalidación de planes al quitar una lista del evento seleccionado.
+- **48 pruebas automatizadas pasan**, además de `npm run check`: migración/backup/reinicio, recuentos, identidad compartida, edición, desvinculación, API, render y exportaciones reales en directorios temporales.
+- El host de navegador CUA sigue no disponible. No se ha podido realizar una comprobación visual real ni se ha levantado un servidor de vista previa para ello.
+
+## Next Steps
+
+1. Reiniciar `npm start` si ya estaba abierto y recargar la página.
+2. En una fiesta, usar «Añadir lista existente» para enlazar la selección deseada; no se han añadido listas arbitrariamente a fiestas del catálogo real.
+3. Revisar visualmente los selectores y el aviso de edición compartida cuando esté disponible el navegador.
+4. Si se necesita adaptar una selección sin cambiar otras fiestas, valorar una futura función explícita de duplicación; no es el comportamiento actual de compartir.
+
+## Relevant Files
+
+- `app/database.mjs` — backup y migración v3, relación muchos-a-muchos.
+- `app/catalog.mjs` — asociaciones, validación, consultas y recuentos sin duplicación.
+- `app/server.mjs` — endpoints de compartir/desvincular.
+- `app/exporter.mjs` — selección por enlaces de la fiesta y firma independiente de otras fiestas.
+- `web/app.js` — selectores de listas/fiestas y presentación de usos compartidos.
+- `web/styles.css` — controles múltiples, relaciones y estados de selección.
+- `test/sharing.test.mjs` — pruebas del modelo, migración y exportación compartida.
+- `test/server.test.mjs`, `test/frontend.test.mjs` — API y render de las nuevas acciones.
+- `README.md` — instrucciones de uso y actualización.
+
+
+## Goal — explorador de listas dentro de la fiesta
+
+Mostrar las listas de la fiesta en una zona superior y debajo otra zona visualmente similar para explorar y seleccionar listas ya creadas mediante scroll, sin cambiar el flujo de crear nuevas.
+
+## Instructions
+
+- El usuario prefiere navegar las listas existentes directamente en la pantalla de fiesta, no depender solo de un diálogo.
+- Mantener «Nueva lista» y los controles previos tal como están.
+
+## Discoveries
+
+- Se reutiliza `playlistCard` para que las tarjetas del explorador y las de la fiesta mantengan la misma estructura visual.
+- La selección pendiente es local a cada fiesta y temporal; solo confirmar «Añadir…» persiste los enlaces mediante la API existente. No se modifica el modelo ni la base de datos para este cambio.
+- Evitar recalcular la disponibilidad de todas las listas dentro de cada tarjeta elimina un coste cuadrático; se depura la selección una sola vez al obtener los resultados.
+- El navegador CUA sigue sin host disponible. No se ha verificado el aspecto mediante un navegador real.
+
+## Accomplished
+
+- Zona superior de listas actuales y debajo «Explorar listas creadas», con grid de tarjetas reutilizadas y scroll vertical acotado, también accesible con teclado.
+- Búsqueda por nombre, intención y fecha; selección múltiple que se mantiene entre búsquedas y no se mezcla entre fiestas.
+- Las listas ya enlazadas aparecen marcadas y no seleccionables. Se actualiza la zona superior tras añadir, sin duplicar contenido.
+- Contador de selección y acciones para limpiar o añadir en lote. Guardas contra envíos repetidos y selección de más de 1.000 listas.
+- Conservación del scroll del explorador y del anclaje de la zona inferior al crecer las listas de la fiesta. Los errores mantienen la selección para reintentar.
+- Conservados «Nueva lista», editar, exportar, quitar y el selector modal existente.
+- **54 pruebas pasan**, más `npm run check`; 6 pruebas nuevas de render/interacción cubren distribución, selección/búsqueda, petición por lotes, scroll, errores y estados vacíos.
+- No se han alterado las asociaciones reales, clasificaciones ni archivos de música al desarrollar/probar la interfaz; las pruebas usan estado simulado y directorios temporales.
+
+## Next Steps
+
+1. Recargar la página de la app; este cambio solo afecta frontend y no requiere reiniciar el backend.
+2. Revisar visualmente en escritorio y móvil cuando esté disponible el host del navegador.
+3. Probar con muchas listas reales la altura del área de scroll y el flujo de selección.
+
+## Relevant Files
+
+- `web/app.js` — tarjetas compartidas, explorador, búsqueda, selección por fiesta y alta en lote.
+- `web/styles.css` — scroll acotado, selección visible, contador y adaptación móvil.
+- `test/frontend.test.mjs` — tests de render y eventos con API simulada.
+- `README.md` — instrucciones para el nuevo explorador y continuidad de controles.
