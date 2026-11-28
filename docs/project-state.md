@@ -222,3 +222,40 @@ Mostrar las listas de la fiesta en una zona superior y debajo otra zona visualme
 - `web/styles.css` — scroll acotado, selección visible, contador y adaptación móvil.
 - `test/frontend.test.mjs` — tests de render y eventos con API simulada.
 - `README.md` — instrucciones para el nuevo explorador y continuidad de controles.
+
+## Goal — versionado y commits atómicos
+
+El usuario pidió crear commits atómicos con cada cambio y ajuste y preguntó si se había hecho hasta ahora.
+
+## Instructions
+
+- Crear un commit por cambio lógico terminado y validado, sin acumular cambios independientes al final.
+- Mantener juntos implementación, pruebas y documentación relacionada; no crear commits artificiales que dejen la app rota.
+- Revisar lo que se añade y no incluir música, catálogo real, backups o archivos generados.
+
+## Discoveries
+
+- La carpeta no era un repositorio Git: no existía `.git` ni había un repositorio padre. No se había creado ningún commit en las tareas anteriores.
+- Git está usando automáticamente la identidad local de la cuenta del ordenador. No se ha modificado la configuración de identidad ni se ha configurado remoto.
+- Engram no está disponible como herramienta en esta sesión; la preferencia se conserva en `AGENTS.md` y en esta documentación.
+
+## Accomplished
+
+- Inicializado Git localmente en la rama `main`.
+- Creado el primer snapshot funcional `0165592` (`chore: registrar base funcional de La Previa`). Registra el estado actual: no pretende reconstruir commits históricos que nunca se hicieron.
+- Validación previa al snapshot: `npm run check` y las 54 pruebas correctas.
+- Añadida la política de commits atómicos a `AGENTS.md` como un cambio documental separado.
+- La música, SQLite, backups, logs, informes y dependencias permanecen ignorados. El único MP3 versionado es el tono sintético de pruebas.
+- No se ha hecho push ni publicado el proyecto.
+
+## Next Steps
+
+1. Aplicar la política a cada siguiente cambio o ajuste y comunicar su commit.
+2. Confirmar la identidad de Git preferida antes de una eventual publicación si el usuario desea otra distinta de la automática local.
+3. Configurar remoto y hacer push únicamente si el usuario lo solicita.
+
+## Relevant Files
+
+- `AGENTS.md` — regla persistente de commits atómicos y protección de datos locales.
+- `.gitignore` — exclusión de música y estado generado (sin cambios en esta sesión).
+- `docs/project-state.md` — registro honesto del inicio del versionado y la nueva preferencia.
