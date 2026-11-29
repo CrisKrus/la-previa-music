@@ -363,3 +363,12 @@ Publicar el repositorio y una primera versión descargable que pueda abrirse en 
 **Why:** petición del usuario y revisión de CI/CD; la última ejecución real ya era correcta, pero el publicador anterior fallaba al intentar crear otra vez una release existente.
 **Where:** `.github/workflows/desktop.yml`, `scripts/release.mjs`, pruebas de release/distribución, `docs/repository-maintenance.md` y metadatos GitHub.
 **Learned:** el último fallo histórico era de dos aserciones Windows ya corregidas, no un fallo de los descargables de `v0.2.0`. Se conservan los binarios publicados, sin reconstruir ni sobrescribir esa versión.
+
+## Decisión — documentación por temas (2026-11-29)
+
+**What:** README reducido a descripción, descarga y primeros pasos; detalles separados en guías dentro de `docs/`, con índice y roadmap explícito.
+**Why:** el usuario pidió información mínima de uso/funcionamiento en la portada y el resto navegable por temas.
+**Where:** `README.md`, `docs/README.md`, guías de uso/clasificación/exportación/datos/desarrollo/arquitectura/distribución/roadmap y avisos de terceros; mapeo del aviso legal en electron-builder y verificador de paquetes.
+**Learned:** el aviso de terceros sigue siendo necesario en el paquete; su fuente se mueve a `docs/` y se copia a `resources/THIRD_PARTY_NOTICES.md`, sin incluir el registro histórico ni toda la documentación en los descargables.
+
+La comprobación local de empaquetado detectó que un FileSet de archivo individual no aparecía en el ASAR con esta versión de electron-builder. El aviso legal se incorpora mediante `extraResources`, cuyo copiado de archivos individuales sí se verificó, y el verificador exige contenido FFmpeg/LGPL.

@@ -1,5 +1,7 @@
 # Componentes de terceros
 
+[Índice de documentación](README.md)
+
 La Previa no reclama derechos sobre los componentes de terceros ni sobre la música del usuario.
 
 - **Electron, Chromium y Node.js**: el empaquetado de Electron incluye sus textos de licencia y avisos. Véase https://www.electronjs.org y https://github.com/electron/electron/blob/main/LICENSE.

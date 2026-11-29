@@ -1,3 +1,7 @@
+# Distribución de escritorio
+
+[Índice de documentación](https://github.com/CrisKrus/la-previa-music/blob/main/docs/README.md) · [Compilar y publicar](https://github.com/CrisKrus/la-previa-music/blob/main/docs/distribution.md)
+
 ## Descargar y abrir
 
 Edición inicial de escritorio de La Previa, para **Windows x64** y **Linux x64**. No incluye canciones ni catálogos personales. No necesita instalar Node.js, npm ni FFmpeg.
@@ -14,3 +18,5 @@ Los paquetes se construyen y prueban en GitHub Actions en Windows Server 2022 y 
 Esta aplicación utiliza ejecutables **FFmpeg/ffprobe bajo LGPL 2.1 o posterior**. Se incluyen las licencias y se adjuntan a esta misma release el código fuente exacto de FFmpeg 8.1.3 sin modificar, su firma original y la configuración de compilación de cada plataforma. Electron, Chromium y Node.js conservan sus propias licencias. El código propio del repositorio no tiene asignada todavía una licencia de redistribución.
 
 `SHA256SUMS.txt` permite comprobar todas las descargas. La aplicación no sube música ni metadatos a servicios externos.
+
+Consulta los [avisos completos de terceros](https://github.com/CrisKrus/la-previa-music/blob/main/docs/third-party-notices.md) y las [copias de seguridad](https://github.com/CrisKrus/la-previa-music/blob/main/docs/data.md) antes de trasladar o actualizar tu biblioteca.
