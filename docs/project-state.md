@@ -349,3 +349,10 @@ Publicar el repositorio y una primera versión descargable que pueda abrirse en 
 - `THIRD_PARTY_NOTICES.md`, `docs/release-notes.md`, `README.md` — licencias, instrucciones y límites.
 - `test/distribution.test.mjs`, `test/desktop.test.mjs` — regresiones de distribución y escritorio.
 - `.gitattributes`, `.gitignore`, `package.json` y lockfiles — portabilidad, exclusiones y dependencias fijadas.
+
+## Decisión — identidad única del propietario (2026-11-29)
+
+**What:** normalizados los 15 commits iniciales y el tagger de `v0.2.0` a `Cristian Suarez <11683316+CrisKrus@users.noreply.github.com>`; fijada esa identidad solo en `.git/config` y añadido `.mailmap`.
+**Why:** el usuario pidió eliminar la apariencia de dos autores; GitHub no asociaba el correo local anterior a `CrisKrus`.
+**Where:** historial Git, `.mailmap`, `AGENTS.md`, `docs/repository-maintenance.md`; copia y mapa de hashes en `.build/identity-backup/` (no publicados).
+**Learned:** todos los commits iniciales tenían una misma identidad local sin vínculo GitHub. Los árboles, mensajes y fechas se conservan; los hashes históricos de este documento son anteriores a esta corrección.

@@ -22,3 +22,8 @@
 
 - Consultar `README.md` para ejecutar y probar la aplicación.
 - Consultar `docs/project-state.md` para las decisiones previas, limitaciones conocidas y continuidad del trabajo.
+
+## Identidad del propietario
+
+- La identidad canónica de este repositorio es `Cristian Suarez <11683316+CrisKrus@users.noreply.github.com>` (`CrisKrus`). Mantenerla en los commits del propietario; no volver al correo inferido del ordenador.
+- El 29/11/2026 el usuario solicitó explícitamente unificar la autoría histórica. Esa normalización es una excepción puntual: no autoriza futuras reescrituras de historial sin petición.
