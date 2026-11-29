@@ -356,3 +356,10 @@ Publicar el repositorio y una primera versión descargable que pueda abrirse en 
 **Why:** el usuario pidió eliminar la apariencia de dos autores; GitHub no asociaba el correo local anterior a `CrisKrus`.
 **Where:** historial Git, `.mailmap`, `AGENTS.md`, `docs/repository-maintenance.md`; copia y mapa de hashes en `.build/identity-backup/` (no publicados).
 **Learned:** todos los commits iniciales tenían una misma identidad local sin vínculo GitHub. Los árboles, mensajes y fechas se conservan; los hashes históricos de este documento son anteriores a esta corrección.
+
+## Decisión — versiones y publicación recuperable (2026-11-29)
+
+**What:** tags/títulos únicamente SemVer `vX.Y.Z`, título existente corregido a `v0.2.0`, validación temprana y publicación primero como borrador con reintentos seguros.
+**Why:** petición del usuario y revisión de CI/CD; la última ejecución real ya era correcta, pero el publicador anterior fallaba al intentar crear otra vez una release existente.
+**Where:** `.github/workflows/desktop.yml`, `scripts/release.mjs`, pruebas de release/distribución, `docs/repository-maintenance.md` y metadatos GitHub.
+**Learned:** el último fallo histórico era de dos aserciones Windows ya corregidas, no un fallo de los descargables de `v0.2.0`. Se conservan los binarios publicados, sin reconstruir ni sobrescribir esa versión.
