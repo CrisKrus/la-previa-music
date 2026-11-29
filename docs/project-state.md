@@ -372,3 +372,47 @@ Publicar el repositorio y una primera versión descargable que pueda abrirse en 
 **Learned:** el aviso de terceros sigue siendo necesario en el paquete; su fuente se mueve a `docs/` y se copia a `resources/THIRD_PARTY_NOTICES.md`, sin incluir el registro histórico ni toda la documentación en los descargables.
 
 La comprobación local de empaquetado detectó que un FileSet de archivo individual no aparecía en el ASAR con esta versión de electron-builder. El aviso legal se incorpora mediante `extraResources`, cuyo copiado de archivos individuales sí se verificó, y el verificador exige contenido FFmpeg/LGPL.
+
+## Goal — mantenimiento público del repositorio (2026-11-29)
+
+Versiones con nombre SemVer sin prefijo de producto, README mínimo y documentación temática, una sola identidad Git del propietario y revisión de CI/CD.
+
+## Instructions
+
+- Tags y títulos de release exclusivamente `vX.Y.Z`; la versión del paquete no lleva `v`.
+- Mantener en README solo uso/funcionamiento esencial; detalles y roadmap dentro de `docs/` con navegación.
+- Usar la identidad Git canónica del propietario y continuar con commits atómicos.
+
+## Discoveries
+
+- Los 15 commits iniciales usaban el mismo correo local no asociado a GitHub; la API devolvía autor/committer sin cuenta. Tras la normalización, todos los commits de la rama pública están asociados a `CrisKrus`.
+- El fallo histórico señalado era de dos aserciones Windows ya corregidas. Las ejecuciones posteriores ya eran correctas; se ha comprobado además una nueva ejecución sobre los cambios de esta sesión.
+- El publicador necesitaba distinguir HTTP 404 de errores reales y permitir recuperar borradores sin sustituir versiones públicas.
+- La documentación legal movida a `docs/` debe copiarse explícitamente como recurso y verificarse dentro del paquete.
+
+## Accomplished
+
+- Unificados autor, committer y tagger con copia de recuperación local, árboles/mensajes/fechas conservados y push protegido con leases. Configuración limitada al repositorio y `.mailmap` persistente. No se alteraron datos musicales.
+- Corregido el título público de `v0.2.0` y sus enlaces de documentación; las descargas publicadas permanecen intactas.
+- Añadidos validador SemVer y publicador por borrador con reintentos seguros, con regresiones automatizadas.
+- README reducido a 25 líneas y documentación separada por uso, clasificación, exportación, datos, desarrollo, arquitectura, distribución, mantenimiento y roadmap, con índice navegable y pruebas de enlaces.
+- Commits de implementación: `7cf310f` (identidad), `eba2434` (SemVer/publicación), `7cb167d` (documentación y avisos empaquetados).
+- `npm run check`, 76 pruebas locales y auditoría npm sin vulnerabilidades correctos. Empaquetado local y verificación de recursos/privacidad correctos.
+- [CI 46281539495](https://github.com/CrisKrus/la-previa-music/actions/runs/46281539495) completada correctamente sobre `7cb167d`: 76 pruebas en cada plataforma, cero vulnerabilidades, paquetes verificados, arranque e importación/análisis del MP3 sintético en portable Windows y AppImage Linux. El job de publicación se omite correctamente por ser un push a `main`, no un tag nuevo.
+- Workflow activo tras la normalización y repositorio público. Los fallos históricos no se han borrado ni ocultado.
+
+## Next Steps
+
+- No queda implementación pendiente de esta petición. Este cierre documental no necesita recompilar los binarios y se registra con `[skip ci]`.
+- Para clones anteriores a la normalización, conservar primero cualquier trabajo local y volver a clonar, sin mezclar las dos historias.
+- Las siguientes versiones usarán el workflow actualizado; las ejecuciones históricas conservan la definición de workflow de su propio commit.
+- El trabajo funcional pendiente y las decisiones abiertas continúan en [roadmap](roadmap.md).
+
+## Relevant Files
+
+- `README.md`, `docs/README.md` y guías temáticas — portada mínima y navegación completa.
+- `docs/roadmap.md`, `docs/repository-maintenance.md` — prioridades, identidad y diagnóstico histórico de CI.
+- `.mailmap`, `AGENTS.md`, `.git/config` (local) — identidad canónica; backup ignorado en `.build/identity-backup/`.
+- `.github/workflows/desktop.yml`, `scripts/release.mjs` — validación y publicación segura.
+- `docs/third-party-notices.md`, `build/electron-builder.json`, `scripts/verify-package.mjs` — avisos legales incluidos y comprobados en los paquetes.
+- `test/release.test.mjs`, `test/distribution.test.mjs`, `test/documentation.test.mjs` — regresiones de versiones, publicación y enlaces.
