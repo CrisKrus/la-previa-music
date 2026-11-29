@@ -2,7 +2,17 @@
 
 [Índice de documentación](README.md)
 
-Estado del producto tras `v0.2.0`. Esta lista orienta el trabajo; no son fechas de entrega ni funcionalidades ya disponibles por estar aquí.
+Estado del producto tras `v0.2.0`. Las capacidades entregadas y el trabajo futuro se distinguen a continuación; no son fechas ni funcionalidades comprometidas.
+
+## Seguimiento y orden de trabajo
+
+El [issue índice #1](https://github.com/CrisKrus/la-previa-music/issues/1), fijado en GitHub, agrupa los **13 pendientes originales en 17 issues accionables**. Cada uno define objetivo, alcance, criterios de aceptación, dependencias y referencias de implementación. GitHub Issues es la fuente del estado operativo; estas casillas se actualizarán al revisar el roadmap, no automáticamente.
+
+- **P1:** validar el uso actual y resolver la decisión de licencia.
+- **P2:** robustez y mejoras respaldadas por evidencia.
+- **P3:** exploraciones futuras, sin compromiso de implementación.
+
+Los tres milestones son grupos temáticos ordenados, **no versiones ni fechas de entrega**. El orden recomendado está en el índice; se puede avanzar en paralelo cuando no haya dependencias. No se han asignado responsables ni plazos arbitrarios. La licencia (P1) puede decidirse en paralelo a la validación, aunque esté agrupada en el tercer hito.
 
 ## Entregado
 
@@ -13,26 +23,45 @@ Estado del producto tras `v0.2.0`. Esta lista orienta el trabajo; no son fechas 
 - [x] Exportación por copia, vista previa, M3U8 y protección contra sobrescrituras.
 - [x] Descargables Windows/Linux x64 y publicación automatizada con pruebas de arranque.
 
-## Prioridad: validar con uso real
+## 01 · Validación con uso real
 
-- [ ] Revisión visual e interactiva completa en equipos Windows y Linux de usuario.
-- [ ] Verificar una muestra variada de clasificaciones antes de aceptaciones masivas.
-- [ ] Probar una fiesta real y una exportación pequeña a un dispositivo real.
-- [ ] Revisar accesibilidad y comportamiento de las listas largas en distintos tamaños de pantalla.
+[Ver milestone](https://github.com/CrisKrus/la-previa-music/milestone/1)
 
-## Mejoras funcionales pendientes
+- [ ] **P1** · [#2](https://github.com/CrisKrus/la-previa-music/issues/2) — Validar visualmente los descargables en equipos Windows y Linux.
+- [ ] **P1** · [#3](https://github.com/CrisKrus/la-previa-music/issues/3) — Revisar una muestra representativa de propuestas de clasificación.
+- [ ] **P1** · [#4](https://github.com/CrisKrus/la-previa-music/issues/4) — Validar una fiesta completa y una exportación a un dispositivo real.
+- [ ] **P1** · [#5](https://github.com/CrisKrus/la-previa-music/issues/5) — Auditar accesibilidad y navegación de listas largas en distintos tamaños.
 
-- [ ] Reconocer renombrados/cambios de ruta conservando identidad, etiquetas y listas.
-- [ ] Validar/mejorar señales de energía, reconocimiento por público y aprendizaje negativo.
-- [ ] Paginación del historial completo.
-- [ ] Cancelación y reanudación seguras de exportaciones, sin limpieza destructiva.
-- [ ] Evaluar integración nativa con Serato según necesidades; hoy se exporta M3U8, no crates nativos.
+## 02 · Biblioteca y flujos robustos
 
-## Distribución y decisiones abiertas
+[Ver milestone](https://github.com/CrisKrus/la-previa-music/milestone/2)
 
-- [ ] Elegir una licencia para el código propio; actualmente `UNLICENSED`.
-- [ ] Firma comercial de los binarios y una estrategia de actualización verificable.
-- [ ] Evaluar nuevas plataformas/arquitecturas según demanda; no están comprometidas.
-- [ ] Considerar enriquecimiento externo solo con una decisión explícita de privacidad.
+- [ ] **P2** · [#6](https://github.com/CrisKrus/la-previa-music/issues/6) — Conservar identidad, clasificaciones y listas al renombrar o mover canciones.
+- [ ] **P2** · [#7](https://github.com/CrisKrus/la-previa-music/issues/7) — Añadir paginación estable al historial completo de decisiones.
+- [ ] **P2** · [#8](https://github.com/CrisKrus/la-previa-music/issues/8) — Permitir cancelar una exportación sin borrar ni sobrescribir archivos.
+- [ ] **P2** · [#9](https://github.com/CrisKrus/la-previa-music/issues/9) — Reanudar exportaciones incompletas con verificación de origen y destino.
+- [ ] **P2** · [#10](https://github.com/CrisKrus/la-previa-music/issues/10) — Validar y ajustar las estimaciones de energía con evidencia revisada.
+- [ ] **P2** · [#11](https://github.com/CrisKrus/la-previa-music/issues/11) — Definir y validar reconocimiento de canciones por contexto de público.
+- [ ] **P2** · [#12](https://github.com/CrisKrus/la-previa-music/issues/12) — Añadir señales negativas explícitas y reversibles al aprendizaje.
+
+## 03 · Distribución e integraciones
+
+[Ver milestone](https://github.com/CrisKrus/la-previa-music/milestone/3)
+
+- [ ] **P1** · [#13](https://github.com/CrisKrus/la-previa-music/issues/13) — Elegir y documentar la licencia del código propio.
+- [ ] **P2** · [#14](https://github.com/CrisKrus/la-previa-music/issues/14) — Definir e implantar firma y verificación de las descargas.
+- [ ] **P2** · [#15](https://github.com/CrisKrus/la-previa-music/issues/15) — Diseñar una actualización verificable y segura para los datos locales.
+- [ ] **P3** · [#16](https://github.com/CrisKrus/la-previa-music/issues/16) — Evaluar integración nativa con Serato frente a la exportación M3U8.
+- [ ] **P3** · [#17](https://github.com/CrisKrus/la-previa-music/issues/17) — Evaluar plataformas y arquitecturas adicionales según demanda.
+- [ ] **P3** · [#18](https://github.com/CrisKrus/la-previa-music/issues/18) — Evaluar enriquecimiento externo con privacidad y consentimiento explícitos.
+
+## Dependencias principales
+
+- La reanudación de exportaciones requiere resolver primero su cancelación segura.
+- La mejora de energía, la decisión sobre reconocimiento por público y el aprendizaje negativo requieren la auditoría de clasificación.
+- El diseño de actualización verificable requiere resolver la estrategia de firma/confianza.
+- La prueba de fiesta/exportación se beneficia de la validación de escritorio y de la muestra revisada; no es un bloqueo para preparar el escenario.
+
+El [índice de GitHub](https://github.com/CrisKrus/la-previa-music/issues/1) y los propios issues contienen las referencias concretas. Las decisiones pueden terminar en seguir, aplazar o descartar con motivos; diseñar una funcionalidad no significa haberla implementado.
 
 Para capacidades y limitaciones actuales, consulta la [guía de uso](usage.md), [clasificación](classification.md) y [distribución](release-notes.md). El [registro de decisiones](project-state.md) conserva el contexto histórico.

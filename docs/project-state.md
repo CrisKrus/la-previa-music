@@ -416,3 +416,48 @@ Versiones con nombre SemVer sin prefijo de producto, README mínimo y documentac
 - `.github/workflows/desktop.yml`, `scripts/release.mjs` — validación y publicación segura.
 - `docs/third-party-notices.md`, `build/electron-builder.json`, `scripts/verify-package.mjs` — avisos legales incluidos y comprobados en los paquetes.
 - `test/release.test.mjs`, `test/distribution.test.mjs`, `test/documentation.test.mjs` — regresiones de versiones, publicación y enlaces.
+
+## Decisión — backlog operativo en GitHub (2026-11-29)
+
+**What:** los 13 pendientes del roadmap se desglosan en 17 issues accionables, agrupados en tres milestones temáticos y un issue índice, con prioridad, área, tipo, alcance, aceptación y dependencias.
+**Why:** el usuario pidió trasladar todo el trabajo pendiente a GitHub de forma organizada, definida y ordenada.
+**Where:** GitHub Issues/milestones/labels de `CrisKrus/la-previa-music` y enlaces de `docs/roadmap.md`; ficheros de preparación en `.build/roadmap/`, ignorados por Git.
+**Learned:** las tres entradas compuestas se separan en energía/público/aprendizaje negativo, cancelación/reanudación y firma/actualización. Los hitos no representan fechas ni versiones; las exploraciones no comprometen implementación. No se inventan responsables ni fechas y no se marca trabajo como completado por crear sus issues.
+
+## Goal — trasladar los pendientes del roadmap a GitHub Issues
+
+Crear un backlog completo, organizado, definido y ordenado a partir de todo lo que permanecía pendiente en el roadmap.
+
+## Instructions
+
+- Cubrir todos los pendientes, sin duplicarlos ni marcar capacidades como terminadas por haber creado sus issues.
+- Mantener commits atómicos y documentación navegable, sin tocar música, catálogo ni código de la aplicación.
+
+## Discoveries
+
+- No había issues ni milestones previos. El roadmap contenía 13 entradas pendientes; tres eran compuestas y se desglosaron para obtener 17 unidades accionables.
+- La validación requiere evidencias y puede generar defectos separados; las exploraciones requieren una decisión y no equivalen a compromiso de implementar.
+- Las dependencias necesarias son: reanudación tras cancelación; energía/público/aprendizaje negativo tras auditoría de clasificación; actualización verificable tras resolver firma/confianza.
+
+## Accomplished
+
+- Creado y fijado el [issue índice #1](https://github.com/CrisKrus/la-previa-music/issues/1), con los 17 issues enlazados y orden recomendado.
+- Creados los issues #2–#18, todos abiertos, con objetivo, trazabilidad al roadmap, alcance, criterios de aceptación, dependencias, referencias y condiciones de cierre.
+- Organizados en tres milestones sin fechas: [validación con uso real](https://github.com/CrisKrus/la-previa-music/milestone/1) (4 issues), [biblioteca y flujos robustos](https://github.com/CrisKrus/la-previa-music/milestone/2) (7) y [distribución e integraciones](https://github.com/CrisKrus/la-previa-music/milestone/3) (6).
+- Añadidas 15 etiquetas para roadmap, prioridades P1/P2/P3, tipos y áreas, conservando las existentes. No se asignaron responsables ni plazos arbitrarios.
+- Actualizados `docs/roadmap.md` y el índice documental con seguimiento y enlaces. GitHub Issues es la fuente del estado operativo; las casillas del documento no se sincronizan automáticamente.
+- Verificación por API: cobertura de los 13/13 pendientes originales, 17 issues accionables + índice, todos abiertos, sin duplicados, con labels y milestone correctos; índice fijado y milestones sin fechas.
+- `npm run check`, 76 pruebas y `git diff --check` correctos. Ningún archivo musical ni catálogo real fue utilizado o modificado.
+
+## Next Steps
+
+- Empezar por las validaciones P1 del primer milestone; la decisión de licencia puede avanzar en paralelo.
+- Mantener estados, dependencias y evidencias en los issues; revisar las casillas del índice/roadmap al cerrar trabajo.
+- No queda pendiente la creación/organización solicitada; la implementación de los issues no formaba parte de esta tarea.
+
+## Relevant Files
+
+- `docs/roadmap.md` — pendientes accionables enlazados, prioridades, milestones y dependencias.
+- `docs/README.md` — entrada al roadmap y seguimiento en GitHub.
+- `docs/project-state.md` — decisión y cierre de la sesión.
+- `.build/roadmap/` — preparación y verificación local ignoradas por Git, sin datos de la biblioteca.

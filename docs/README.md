@@ -16,7 +16,7 @@
 - [Arquitectura y seguridad](architecture.md): procesos, almacenamiento y protecciones locales.
 - [Compilación y publicación](distribution.md): FFmpeg, CI/CD y versiones SemVer.
 - [Mantenimiento del repositorio](repository-maintenance.md): identidad Git y diagnóstico de CI/CD.
-- [Roadmap](roadmap.md): capacidades entregadas y trabajo pendiente, sin fechas comprometidas.
+- [Roadmap](roadmap.md): capacidades entregadas, issues priorizados y milestones, sin fechas comprometidas.
 - [Registro histórico de decisiones](project-state.md): continuidad de sesiones; sus cifras y hashes describen el estado de cada momento, no necesariamente el actual.
 - [Componentes de terceros y licencias](third-party-notices.md).
 - [Instrucciones para contribuir](../AGENTS.md): commits atómicos y protección de los datos locales.
