@@ -6,13 +6,19 @@ Estado del producto tras `v0.2.0`. Las capacidades entregadas y el trabajo futur
 
 ## Seguimiento y orden de trabajo
 
-El [issue índice #1](https://github.com/CrisKrus/la-previa-music/issues/1), fijado en GitHub, agrupa los **13 pendientes originales en 17 issues accionables**. Cada uno define objetivo, alcance, criterios de aceptación, dependencias y referencias de implementación. GitHub Issues es la fuente del estado operativo; estas casillas se actualizarán al revisar el roadmap, no automáticamente.
+El [issue índice #1](https://github.com/CrisKrus/la-previa-music/issues/1), fijado en GitHub, agrupa los 13 pendientes originales desglosados en 17 issues, más la nueva reproducción integrada: **18 issues accionables**. Cada uno define objetivo, alcance, criterios de aceptación, dependencias y referencias de implementación. GitHub Issues es la fuente del estado operativo; estas casillas se actualizarán al revisar el roadmap, no automáticamente.
 
-- **P1:** validar el uso actual y resolver la decisión de licencia.
+- **P1:** primero la reproducción integrada; después validar el uso actual y resolver la decisión de licencia.
 - **P2:** robustez y mejoras respaldadas por evidencia.
 - **P3:** exploraciones futuras, sin compromiso de implementación.
 
-Los tres milestones son grupos temáticos ordenados, **no versiones ni fechas de entrega**. El orden recomendado está en el índice; se puede avanzar en paralelo cuando no haya dependencias. No se han asignado responsables ni plazos arbitrarios. La licencia (P1) puede decidirse en paralelo a la validación, aunque esté agrupada en el tercer hito.
+Los tres milestones son grupos temáticos, **no versiones ni fechas de entrega**. Su numeración no sustituye la siguiente tarea explícita. El orden recomendado está en el índice; se puede avanzar en paralelo cuando no haya dependencias. No se han asignado responsables ni plazos arbitrarios. La licencia (P1) puede decidirse en paralelo a la validación, aunque esté agrupada en el tercer hito.
+
+## Siguiente tarea · Reproducción integrada
+
+- [ ] **P1 · Siguiente a implementar** · [#19](https://github.com/CrisKrus/la-previa-music/issues/19) — Reproducir canciones dentro de la aplicación con un reproductor integrado.
+
+Solicitado expresamente el 01/12/2026: escuchar desde biblioteca y listas, con play/pausa, parada, búsqueda, volumen y navegación por el orden de la lista, manteniendo acceso local seguro y originales intactos. Pertenece al hito 02, pero se aborda **antes de las validaciones y mejoras pendientes**, sin bloqueos previos. Es una tarea de implementación pendiente, no una funcionalidad ya disponible.
 
 ## Entregado
 
@@ -33,6 +39,8 @@ Los tres milestones son grupos temáticos ordenados, **no versiones ni fechas de
 - [ ] **P1** · [#5](https://github.com/CrisKrus/la-previa-music/issues/5) — Auditar accesibilidad y navegación de listas largas en distintos tamaños.
 
 ## 02 · Biblioteca y flujos robustos
+
+La reproducción integrada [#19](https://github.com/CrisKrus/la-previa-music/issues/19) pertenece también a este hito y se muestra arriba por ser la siguiente tarea.
 
 [Ver milestone](https://github.com/CrisKrus/la-previa-music/milestone/2)
 

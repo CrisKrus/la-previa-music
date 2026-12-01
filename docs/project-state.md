@@ -461,3 +461,41 @@ Crear un backlog completo, organizado, definido y ordenado a partir de todo lo q
 - `docs/README.md` — entrada al roadmap y seguimiento en GitHub.
 - `docs/project-state.md` — decisión y cierre de la sesión.
 - `.build/roadmap/` — preparación y verificación local ignoradas por Git, sin datos de la biblioteca.
+
+## Decisión — reproducción integrada como siguiente tarea (2026-12-01)
+
+**What:** creada la tarea [#19](https://github.com/CrisKrus/la-previa-music/issues/19) para reproducir canciones en la propia aplicación y situada en el orden 01 del roadmap y del índice #1, con prioridad P1.
+**Why:** el usuario pidió comprobar si existía y, si no, añadirla como la siguiente tarea; no estaba entre los 17 issues anteriores.
+**Where:** GitHub Issue #19, índice #1, orden de #2–#18, etiqueta `area:playback`, descripción del hito 02 y `docs/roadmap.md`.
+**Learned:** pertenecer a un hito temático no fija el orden de ejecución. La reproducción va antes de las validaciones previas, sin bloqueos; los anteriores issues pasan a los puestos 02–18 conservando prioridades y dependencias. Esta petición organiza trabajo, no implementa todavía un reproductor; README y arquitectura siguen describiendo las capacidades reales actuales.
+
+## Goal — añadir reproducción como próxima tarea del roadmap
+
+Comprobar si la reproducción dentro de La Previa estaba contemplada y, al faltar, crearla como siguiente tarea.
+
+## Instructions
+
+- Priorizar explícitamente esta tarea por delante del backlog anterior, sin implementarla todavía.
+- Conservar el resto de issues y dependencias y registrar el ajuste en un commit atómico.
+
+## Discoveries
+
+- Los 17 issues previos no incluían un reproductor integrado. La app publicada sigue sin reproducir audio; no se cambia esa descripción hasta implementar y validar la función.
+
+## Accomplished
+
+- Creado [#19](https://github.com/CrisKrus/la-previa-music/issues/19), P1, tipo feature y área playback, con alcance MVP, criterios de aceptación, seguridad de acceso al audio, errores, accesibilidad y pruebas Windows/Linux.
+- Marcado como «Siguiente a implementar», orden 01, tanto en el índice #1 como en `docs/roadmap.md`. Se mantiene en el hito temático 02, sin que este retrase su ejecución.
+- Desplazado el orden de #2–#18 a 02–18, sin cambiar sus prioridades ni dependencias. El backlog suma 18 tareas accionables más el índice.
+- Comprobación por API correcta: tarea #19 primera, 18 órdenes únicos, issues abiertos e índice/labels/hito coherentes. `npm run check`, 76 pruebas y `git diff --check` correctos.
+
+## Next Steps
+
+- Abordar la implementación del reproductor siguiendo #19 cuando se solicite; esta sesión solo añade y prioriza la tarea.
+- No queda pendiente la organización solicitada. No se modificaron código, originales musicales ni catálogo.
+
+## Relevant Files
+
+- `docs/roadmap.md` — sección de siguiente tarea, enlace a #19 y prioridades actualizadas.
+- `docs/project-state.md` — preferencia de prioridad, decisión y cierre.
+- `.build/playback-roadmap/` — preparación y verificación ignoradas por Git.
