@@ -25,3 +25,19 @@ Ejemplo al exportar una fiesta:
 - La M3U8 facilita importar el orden en herramientas compatibles; **no se escriben crates nativos de Serato**.
 
 En escritorio puedes elegir el destino mediante el diálogo nativo. En el modo web, el selector muestra unidades Windows, puntos de montaje Linux o `/Volumes` en macOS. La fuente original nunca es un destino válido de exportación.
+
+## Qué son los archivos auxiliares
+
+La **lista de reproducción `.m3u8`** es un archivo de texto con los nombres de las canciones en su orden; puedes abrirlo con reproductores compatibles. El **registro de exportación `.json`** (manifiesto) guarda la fecha, las listas y qué archivos se copiaron. No son errores ni exigen configuración adicional. No son crates nativos de Serato. El manifiesto contiene nombres de canciones y listas: no lo publiques como si fuera un informe técnico anónimo.
+
+## Si una canción bloquea la exportación
+
+La vista previa indica el motivo de cada canción; el bloqueo no implica que la hayas cambiado tú:
+
+- **No se encuentra:** comprueba que la unidad siga conectada y el archivo conserve su ubicación. Después usa **Actualizar biblioteca**. Un renombrado todavía no se reconcilia automáticamente con las listas (seguimiento #6).
+- **Permisos/ocupado/lectura:** revisa acceso y otras aplicaciones; si usas archivos en la nube, asegúrate de descargarlos localmente. No desactives protecciones del sistema. Con el acceso recuperado, vuelve a generar la vista previa.
+- **Tamaño o contenido distintos:** actualiza la biblioteca y revisa la canción. La app no modifica los originales.
+- **Fecha distinta:** se compara la huella SHA-256 si el tamaño coincide. Los mismos bytes pueden exportarse sin reanalizar; contenido distinto o sin huella bloquea hasta actualizar la biblioteca. Esta lectura adicional puede tardar en unidades lentas. No se ignoran diferencias con una tolerancia arbitraria ni se actualiza el catálogo durante la exportación.
+- **Análisis fallido o antigua marca de ausencia:** actualiza la biblioteca y revisa las incidencias. No se omite silenciosamente ninguna canción.
+
+Reporte Windows en investigación: [#20](https://github.com/CrisKrus/la-previa-music/issues/20). La fecha distinta con contenido idéntico es un falso bloqueo reproducible; todavía no está confirmado que sea la causa del equipo que lo reportó. La fecha y su precisión dependen del sistema de archivos: [documentación de Node.js](https://nodejs.org/docs/latest-v24.x/api/fs.html#stat-time-values). La copia conserva la comprobación de tamaño/fecha entre vista previa y lectura; no es una instantánea atómica frente a escrituras externas simultáneas.

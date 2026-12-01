@@ -22,7 +22,7 @@ async function harness(options={}){
   return {ok:true,json:async()=>({event:state.events.find(e=>e.id===attach[1])})};
  }
  return {ok:true,json:async()=>url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url==='/api/history'?{history:[]}:url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
- const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction};');
+ const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction};');
  const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{});return {app,nodes,get,location,state,requests};
 }
 test('renderiza biblioteca realista con estados y escapa metadatos',async()=>{
@@ -97,4 +97,11 @@ test('el área de navegación tiene scroll acotado y conserva búsqueda/posició
  const css=await readFile(new URL('../web/styles.css',import.meta.url),'utf8');assert.match(css,/\.event-lists-scroll\{[^}]*max-height:[^}]*overflow-y:auto/);
  const h=await harness({configure:addBrowserLists});h.location.hash='#event/event';await h.app.render();const view=h.app.eventListBrowserState('event');view.query='cierre';view.scrollTop=140;
  h.location.hash='#event/event2';await h.app.render();h.location.hash='#event/event';await h.app.render();assert.match(h.get('#main').innerHTML,/value="cierre"/);assert.equal(h.get('#event-lists-scroll').scrollTop,140);
+});
+
+
+test('la exportación explica auxiliares y cada bloqueo sin culpar al usuario',async()=>{
+ const h=await harness();h.app.exportDialog('playlist','list');
+ h.app.showExportPreview({canExport:false,files:[],bytes:0,free:9999999,root:'Salida',destination:'/usb',conflicts:[],unavailable:['Tema'],sourceIssues:[{title:'<privado>',reason:'access_denied',code:'EACCES'}]});
+ const html=h.get('#modal').innerHTML;assert.match(html,/incidencias antes de copiar/);assert.match(html,/Lista de reproducción \(.m3u8\)/);assert.match(html,/Registro de exportación/);assert.match(html,/no son errores/);assert.match(html,/Sin permiso de lectura/);assert.match(html,/EACCES/);assert.match(html,/&lt;privado&gt;/);assert.match(html,/necesariamente que hayas modificado/);assert.match(html,/data-action="execute-export"[^>]*disabled/);
 });

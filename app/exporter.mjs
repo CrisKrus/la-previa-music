@@ -2,6 +2,7 @@ import path from 'node:path';
 import { realpath, stat, lstat, mkdir, copyFile, writeFile, statfs } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
+import { inspectExportSource } from './export-validation.mjs';
 export const safeName = name => {
   const chars=Array.from(String(name).normalize('NFC').replace(/[<>:"/\\|?*\x00-\x1F]/g,'-').replace(/\s+/g,' ').replace(/^[. ]+|[. ]+$/g,'')).slice(0,110);
   // Leave room for numbering, dates, identifiers and extensions on common USB filesystems.
@@ -11,7 +12,7 @@ export const safeName = name => {
 const inside = (root, value) => value === root || value.startsWith(root + path.sep);
 export async function safeSource(source, relative) {
   const root=await realpath(source), file=await realpath(path.resolve(root,relative));
-  if(!inside(root,file) || file===root) throw new Error('Ruta de origen no permitida.');
+  if(!inside(root,file) || file===root) throw Object.assign(new Error('Ruta de origen no permitida.'),{code:'SOURCE_OUTSIDE_LIBRARY'});
   return file;
 }
 async function checkParents(destination, relative) {
@@ -40,7 +41,7 @@ export class Exporter {
     if(!(await stat(dest)).isDirectory()) throw new Error('El destino debe ser un directorio.');
     const lists=this.lists(scope,id);
     if(!lists.some(l=>l.tracks.length)) throw new Error('La selección no contiene canciones.');
-    const files=[], conflicts=[], unavailable=[], seen=new Set();
+    const files=[], conflicts=[], unavailable=[], sourceIssues=[], seen=new Set();
     const event=scope==='event'?this.catalog.events().find(e=>e.id===id):null;
     const root=event?`${event.date} - ${safeName(event.name)}`:`${lists[0].date} - ${safeName(lists[0].name)}`;
     for(const list of lists) {
@@ -52,13 +53,9 @@ export class Exporter {
       }
       for(const [i,t] of list.tracks.entries()) {
         const relative=path.join(folder,`${String(i+1).padStart(3,'0')} - ${safeName(`${t.artist} - ${t.title}`)} [${t.id.slice(0,6)}]${path.extname(t.path).toLowerCase()}`);
-        if(t.missing || t.error) unavailable.push(t.title);
-        let file,info;
-        try {
-          file=await safeSource(source,t.path); info=await stat(file);
-          const original=this.catalog.db.prepare('SELECT mtime FROM tracks WHERE id=?').get(t.id);
-          if(info.size!==t.size || info.mtimeMs!==original.mtime) unavailable.push(t.title+' (ha cambiado; vuelve a analizar)');
-        } catch {unavailable.push(t.title);}
+        const original=this.catalog.db.prepare('SELECT mtime FROM tracks WHERE id=?').get(t.id);
+        const {file,info,issue}=await inspectExportSource(source,t,original,safeSource);
+        if(issue){unavailable.push(t.title);sourceIssues.push({trackId:t.id,title:t.title,...issue});}
         await checkParents(dest,relative);
         try {await lstat(path.join(dest,relative)); conflicts.push(relative);} catch(e) {if(e.code!=='ENOENT') throw e;}
         if(seen.has(relative.toLowerCase())) conflicts.push(relative+' (nombre duplicado)');
@@ -70,7 +67,7 @@ export class Exporter {
     const fs=await statfs(dest); const free=fs.bavail*fs.bsize;
     const token=randomUUID();
     const plan={token,scope,id,destination:dest,root,files,lists:lists.map(l=>({id:l.id,name:l.name,date:l.date})),bytes,free,
-      conflicts,unavailable:[...new Set(unavailable)],canExport:!conflicts.length && !unavailable.length && free>=bytes+1024*1024,
+      conflicts,sourceIssues,unavailable:[...new Set(unavailable)],canExport:!conflicts.length && !unavailable.length && free>=bytes+1024*1024,
       signature:this.signature(lists),createdAt:Date.now()};
     this.plans.set(token,plan);
     for(const [key,p] of this.plans) if(Date.now()-p.createdAt>15*60*1000) this.plans.delete(key);

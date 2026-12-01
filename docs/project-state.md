@@ -499,3 +499,10 @@ Comprobar si la reproducción dentro de La Previa estaba contemplada y, al falta
 - `docs/roadmap.md` — sección de siguiente tarea, enlace a #19 y prioridades actualizadas.
 - `docs/project-state.md` — preferencia de prioridad, decisión y cierre.
 - `.build/playback-roadmap/` — preparación y verificación ignoradas por Git.
+
+## Decisión — diagnóstico de exportación beta (2026-12-01)
+
+**What:** creados #20 (bloqueo Windows/explicación de auxiliares) y #21 (reportes beta locales); se separan causas de indisponibilidad y se verifica SHA-256 ante diferencias solo de fecha.
+**Why:** un usuario Windows no puede exportar sin cambios voluntarios y confunde M3U8/manifiesto con un error. No hay evidencia suficiente para atribuir su caso a una causa concreta.
+**Where:** `app/exporter.mjs`, `app/export-validation.mjs`, `web/app.js`, pruebas y `docs/export.md`; issues públicos sin datos personales.
+**Learned:** el catch anterior descartaba códigos del sistema y la igualdad estricta de mtime bloqueaba bytes idénticos. No se relajan rutas/no sobrescritura, no se cambian datos del catálogo, y los cambios reales/no verificables siguen bloqueando. Engram no está disponible en las herramientas de esta sesión; este registro conserva la continuidad.

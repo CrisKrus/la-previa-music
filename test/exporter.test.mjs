@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { mkdir, writeFile, readFile, symlink, stat, appendFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, symlink, stat, appendFile, utimes, rm } from 'node:fs/promises';
 import { Exporter, safeName } from '../app/exporter.mjs';
+import { inspectExportSource, sourceFailure } from '../app/export-validation.mjs';
 import { scanLibrary, hashFile } from '../app/scanner.mjs';
 import { workspace } from './helpers.mjs';
 async function setup(t){const w=await workspace(t);await scanLibrary(w);const event=w.catalog.saveEvent({name:'Fiesta / prueba',date:'2026-12-31'});const list=w.catalog.savePlaylist({name:'Electrónica',date:'2026-12-30',event_id:event.id,intent:'Electrónica'});w.catalog.addToPlaylist(list.id,w.catalog.allTracks().map(t=>t.id));return {...w,event,list,exporter:new Exporter(w.catalog,w.source)};}
@@ -37,4 +38,37 @@ test('cambiar la fecha de la fiesta invalida la estructura de exportación revis
  const w=await setup(t);const p=await w.exporter.preview({scope:'event',id:w.event.id,destination:w.destination});
  w.catalog.saveEvent({name:w.event.name,date:'2027-01-01'},w.event.id,true);
  await assert.rejects(w.exporter.execute(p.token),/han cambiado/);
+});
+
+
+test('una fecha distinta con bytes idénticos no bloquea ni modifica el catálogo',async t=>{
+ const w=await setup(t),file=path.join(w.source,'tema-1.mp3');
+ const before=w.db.prepare('SELECT mtime,sha256 FROM tracks WHERE path=?').get('tema-1.mp3');
+ const changed=new Date('2024-01-02T03:04:05Z');await utimes(file,changed,changed);
+ assert.notEqual((await stat(file)).mtimeMs,before.mtime);
+ const p=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});assert.equal(p.canExport,true);assert.deepEqual(p.sourceIssues,[]);
+ assert.deepEqual(w.db.prepare('SELECT mtime,sha256 FROM tracks WHERE path=?').get('tema-1.mp3'),before);
+ await w.exporter.execute(p.token);await w.exporter.pending;assert.deepEqual(w.exporter.job.errors,[]);
+ assert.equal(await hashFile(file),before.sha256);
+});
+test('cambio de contenido de igual tamaño o fecha no verificable bloquean',async t=>{
+ const w=await setup(t),file=path.join(w.source,'tema-1.mp3');const bytes=await readFile(file);bytes[bytes.length-1]^=1;await writeFile(file,bytes);await utimes(file,new Date(),new Date('2024-01-01'));
+ let p=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});assert.equal(p.canExport,false);assert.equal(p.sourceIssues[0].reason,'content_changed');
+ w.db.prepare('UPDATE tracks SET sha256=NULL WHERE path=?').run('tema-1.mp3');
+ p=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});assert.equal(p.sourceIssues[0].reason,'timestamp_unverified');
+ await assert.rejects(w.exporter.execute(p.token),/conflictos/);
+});
+test('ausente, análisis fallido y marca de ausencia tienen motivos diferentes',async t=>{
+ const w=await setup(t);await rm(path.join(w.source,'tema-1.mp3'));w.db.prepare('UPDATE tracks SET error=? WHERE path=?').run('detalle privado','tema-2.mp3');
+ let p=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});assert.deepEqual(p.sourceIssues.map(i=>i.reason).sort(),['not_found','scan_error']);assert.equal(p.sourceIssues.find(i=>i.reason==='not_found').code,'ENOENT');assert.ok(!JSON.stringify(p.sourceIssues).includes('detalle privado'));
+ w.db.prepare('UPDATE tracks SET error=NULL,missing=1 WHERE path=?').run('tema-2.mp3');p=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});assert.ok(p.sourceIssues.some(i=>i.reason==='marked_missing'));
+});
+test('clasifica errores de lectura simulados sin revelar rutas ni mensajes',async()=>{
+ for(const [code,reason] of [['EACCES','access_denied'],['EPERM','access_denied'],['EBUSY','busy'],['EIO','read_error'],['SOURCE_OUTSIDE_LIBRARY','outside_library'],['privado','read_error']]){
+  const error=Object.assign(new Error('C:\\Users\\privado\\Tema.mp3'),{code});const result=await inspectExportSource('/music',{path:'tema.mp3',size:1},{mtime:1},async()=>'/music/tema.mp3',{statFile:async()=>({isFile:()=>true,size:1,mtimeMs:1}),openFile:async()=>{throw error;}});
+  assert.equal(result.issue.reason,reason);assert.ok(!JSON.stringify(result.issue).includes('privado'));assert.deepEqual(result.issue,sourceFailure(error));
+ }
+});
+test('rechaza un cambio durante la verificación de huella',async()=>{
+ let calls=0;const result=await inspectExportSource('/music',{path:'tema.mp3',size:1,sha256:'known'},{mtime:1},async()=>'/music/tema.mp3',{statFile:async()=>({isFile:()=>true,size:1,mtimeMs:++calls+1}),openFile:async()=>({close:async()=>{}}),readHash:async()=>'known'});assert.equal(result.issue.reason,'changed_during_check');
 });
