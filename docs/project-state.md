@@ -585,3 +585,10 @@ Investigar el bloqueo de exportación reportado por un usuario Windows, abrir is
 **Why:** la auditoría previa a v0.3.0 bloqueó la publicación por el nuevo aviso crítico [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), corregido desde 7.1.0. La dependencia procede de electron-builder, no del runtime musical empaquetado.
 **Where:** `package-lock.json`, `pnpm-lock.yaml`, `test/distribution.test.mjs`; sin cambiar dependencias directas ni omitir la auditoría.
 **Learned:** `pnpm import` normalizaba otras resoluciones no relacionadas; se conserva el grafo existente y solo se trasladan la versión y la integridad obtenidas del registro npm para cross-spawn.
+
+## Decisión — publicar v0.3.0 (2026-12-01)
+
+**What:** versión menor `v0.3.0`, con las correcciones de exportación y el nuevo soporte beta, mediante tag anotado y workflow nativo existente.
+**Why:** el usuario pide explícitamente hacer push y sacar una nueva versión; se elige MINOR por incorporar una función nueva compatible, sin sobrescribir v0.2.0.
+**Where:** `package.json`, versión raíz en `package-lock.json`, notas de distribución y GitHub Actions/Releases. La actualización de cross-spawn y de ambos lockfiles se registra en su commit independiente anterior; pnpm no guarda la versión del paquete raíz.
+**Learned:** se mantienen abiertos #20/#21 hasta validar el flujo en equipos reales; una publicación con smoke automatizado no equivale a confirmar la causa del reporte original. Engram sigue sin herramientas disponibles; este documento mantiene la continuidad.
