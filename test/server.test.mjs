@@ -63,3 +63,20 @@ test('API comparte listas existentes entre fiestas y quita solo la asociación',
  assert.equal((await request('/api/events/'+a.id+'/playlists/'+p.id,'DELETE')).status,200);
  const remaining=(await request('/api/playlists/'+p.id)).data.playlist;assert.deepEqual(remaining.event_ids,[b.id]);assert.equal(remaining.date,'2026-11-28');assert.equal((await request('/api/state')).data.playlists.length,1);
 });
+
+test('diagnóstico autenticado registra fallos y bloqueo sin catálogo ni rutas',async t=>{
+ const w=await setup(t);assert.equal((await fetch(w.base+'/api/diagnostics')).status,403);
+ assert.equal((await fetch(w.base+'/api/diagnostics',{headers:{'X-App-Token':w.app.token,Origin:'https://otro.example'}})).status,403);
+ await w.request('/api/scan','POST',{});await until(async()=>!(await w.request('/api/jobs')).data.scan.running);
+ const track=w.app.catalog.allTracks()[0],list=w.app.catalog.savePlaylist({name:'Lista personal secreta',date:'2026-12-01'});w.app.catalog.addToPlaylist(list.id,[track.id]);
+ await rm(path.join(w.source,'Prueba.mp3'));
+ const plan=(await w.request('/api/export/preview','POST',{scope:'playlist',id:list.id,destination:w.destination})).data.plan;assert.equal(plan.sourceIssues[0].reason,'not_found');
+ await w.request('/api/directories?path='+encodeURIComponent(path.join(w.root,'ruta secreta')));
+ const {status,data}=await w.request('/api/diagnostics');assert.equal(status,200);assert.equal(data.app.version,(await w.request('/api/state')).data.version);
+ assert.ok(data.events.some(e=>e.type==='scan_started'));assert.ok(data.events.some(e=>e.type==='scan_finished'&&e.imported===1));assert.ok(data.events.some(e=>e.type==='export_preview'&&e.reasons.not_found===1));assert.ok(data.events.some(e=>e.type==='api_error'&&e.operation==='directories'&&e.code==='ENOENT'));
+ const json=JSON.stringify(data);for(const value of [w.source,w.destination,w.root,'Prueba.mp3',list.id,track.id,w.app.token,'Lista personal secreta','ruta secreta'])assert.ok(!json.includes(value),value);
+});
+test('un fallo del análisis deja un código seguro en el informe',async t=>{
+ const w=await setup(t);await rm(w.source,{recursive:true});await w.request('/api/scan','POST',{});await until(async()=>!(await w.request('/api/jobs')).data.scan.running);
+ const report=(await w.request('/api/diagnostics')).data;assert.ok(report.events.some(e=>e.type==='scan_failed'&&e.code==='ENOENT'));assert.ok(!JSON.stringify(report).includes(w.source));
+});

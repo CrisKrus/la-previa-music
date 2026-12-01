@@ -22,3 +22,8 @@ test('la extracción usa un archivo relativo y un límite de tiempo para ser por
 test('Windows extrae xz y tar con 7-Zip, sin invocar el tar que se bloquea en el runner',async()=>{const{extractFFmpegWindows}=await import('../scripts/fetch-ffmpeg.mjs');const calls=[];extractFFmpegWindows('D:\\a\\ffmpeg.tar.xz','D:\\a',(...args)=>calls.push(args),'C:\\Program Files');assert.equal(calls.length,2);assert.equal(calls[0][0],'C:\\Program Files\\7-Zip\\7z.exe');assert.equal(calls[0][1][1],'ffmpeg.tar.xz');assert.equal(calls[1][1][1],'ffmpeg.tar');assert.ok(calls.every(c=>c[1].includes('-y')));});
 
 test('CI valida SemVer antes de descargar y publica con el helper sin prefijo de producto',async()=>{const workflow=await load('.github/workflows/desktop.yml');assert.ok(workflow.indexOf('node scripts/release.mjs validate')<workflow.indexOf('node scripts/fetch-ffmpeg.mjs'));assert.match(workflow,/node scripts\/release.mjs publish release-assets docs\/release-notes.md/);assert.ok(!workflow.includes('--title "La Previa'));});
+
+
+test('la prueba nativa exige exportación real y diagnóstico sin datos del catálogo',async()=>{
+ const main=await load('desktop/main.mjs'),runner=await load('scripts/smoke-desktop.mjs');assert.match(main,/request\('\/api\/export\/preview'/);assert.match(main,/request\('\/api\/export\/execute'/);assert.match(main,/request\('\/api\/diagnostics'/);assert.match(main,/track.id,track.path,list.name,runtime.api.token/);assert.match(runner,/report.exported!==1/);assert.match(runner,/report.diagnostics!==true/);
+});

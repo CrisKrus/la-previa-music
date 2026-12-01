@@ -9,6 +9,7 @@ import { openDatabase } from './database.mjs';
 import { Catalog } from './catalog.mjs';
 import { scanLibrary } from './scanner.mjs';
 import { Exporter } from './exporter.mjs';
+import { Diagnostics, APP_VERSION, diagnosticOperation } from './diagnostics.mjs';
 import { directoryShortcuts } from './runtime.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.join(root,'src')),dataDir=path.resolve(process.env.DATA_DIR || path.join(root,'data'))}={}) {
@@ -17,7 +18,7 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
   try {
     if(storedSource && storedSource!==realpathSync(source)) throw new Error('La base de datos pertenece a otra fuente. Usa DATA_DIR para crear un catálogo distinto.');
   } catch(e) {db.close();throw e;}
-  const catalog=new Catalog(db), exporter=new Exporter(catalog,source);
+  const diagnostics=new Diagnostics(),catalog=new Catalog(db), exporter=new Exporter(catalog,source,{diagnostics});
   const token=randomBytes(32).toString('hex'); let scan={running:false}; let scanPromise=null;
   const send=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
   async function body(req) {
@@ -37,7 +38,8 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
         if(supplied.length!==expected.length || !timingSafeEqual(supplied,expected)) return send(res,403,{error:'Recarga la aplicación para continuar.'});
         if(req.headers.origin && ![`http://127.0.0.1:${address.port}`,`http://localhost:${address.port}`].includes(req.headers.origin)) return send(res,403,{error:'Origen no permitido.'});
         const p=url.pathname, method=req.method;
-        if(method==='GET' && p==='/api/state') return send(res,200,{stats:catalog.stats(),constants:catalog.constants(),events:catalog.events(),playlists:catalog.playlists(),scan,exportJob:exporter.job,source,learnedRules:catalog.learnedRules().length});
+        if(method==='GET' && p==='/api/state') return send(res,200,{version:APP_VERSION,stats:catalog.stats(),constants:catalog.constants(),events:catalog.events(),playlists:catalog.playlists(),scan,exportJob:exporter.job,source,learnedRules:catalog.learnedRules().length});
+        if(method==='GET' && p==='/api/diagnostics') return send(res,200,diagnostics.report());
         if(method==='GET' && p==='/api/tracks') return send(res,200,catalog.listTracks(Object.fromEntries(url.searchParams)));
         if(method==='GET' && p==='/api/history') return send(res,200,{history:catalog.history()});
         if(method==='GET' && p==='/api/jobs') return send(res,200,{scan,exportJob:exporter.job});
@@ -57,8 +59,8 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
         }
         if(method==='POST' && p==='/api/scan') {
           if(scan.running) throw new Error('Ya hay un análisis en curso.');
-          scan={running:true,total:0,processed:0};
-          scanPromise=scanLibrary({db,source,learned:catalog.learnedRules(),onProgress:s=>{scan=s;}}).catch(e=>{scan={...scan,running:false,error:e.message};});
+          scan={running:true,total:0,processed:0};diagnostics.record('scan_started');
+          scanPromise=scanLibrary({db,source,learned:catalog.learnedRules(),onProgress:s=>{scan=s;if(!s.running)diagnostics.record('scan_finished',s);}}).catch(e=>{diagnostics.record('scan_failed',{code:e.code});scan={...scan,running:false,error:e.message};});
           return send(res,202,{scan});
         }
         if(method==='POST' && p==='/api/proposals/refresh') return send(res,200,catalog.refreshProposals());
@@ -96,9 +98,9 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
       let content=await readFile(path.join(root,'web',selected[0]),'utf8');
       if(selected[0]==='index.html') content=content.replace('__APP_TOKEN__',token);
       res.writeHead(200,{'Content-Type':selected[1],'Cache-Control':'no-store'});res.end(req.method==='HEAD'?'':content);
-    } catch(e) {send(res,e.code==='ENOENT'?404:400,{error:e.code==='EACCES'?'No tienes permiso para acceder a ese directorio.':e.message});}
+    } catch(e) {diagnostics.record('api_error',{operation:diagnosticOperation(url.pathname),code:e.code});send(res,e.code==='ENOENT'?404:400,{error:e.code==='EACCES'?'No tienes permiso para acceder a ese directorio.':e.message});}
   });
-  return {server,db,catalog,exporter,token,jobs:()=>({scan,exportJob:exporter.job}),close:async()=>{await scanPromise;await exporter.pending;await new Promise(r=>server.close(r));db.close();}};
+  return {server,db,catalog,exporter,diagnostics,token,jobs:()=>({scan,exportJob:exporter.job}),close:async()=>{await scanPromise;await exporter.pending;await new Promise(r=>server.close(r));db.close();}};
 }
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const app=createApp();const port=Number(process.env.PORT||4317);

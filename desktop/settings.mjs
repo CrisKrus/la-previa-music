@@ -17,3 +17,7 @@ export async function saveSettings(file,{source}){
 export function trustedFrame(senderFrame,origin){
  try{return !!origin&&new URL(senderFrame?.url).origin===origin;}catch{return false;}
 }
+
+// Only this fixed support page may leave the renderer for the system browser.
+export const SUPPORT_ISSUE_URL='https://github.com/CrisKrus/la-previa-music/issues/new?template=bug_report.yml';
+export const supportIssueUrl=value=>value===SUPPORT_ISSUE_URL?SUPPORT_ISSUE_URL:null;

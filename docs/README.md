@@ -6,6 +6,7 @@
 
 - [Guía de uso](usage.md): biblioteca, revisión, fiestas y listas compartidas.
 - [Clasificación y aprendizaje](classification.md): evidencia, límites, verificación y sugerencias.
+- [Reportar problemas durante la beta](beta-reporting.md): informe local revisable y privacidad.
 - [Exportación](export.md): estructura de salida y copias seguras.
 - [Datos y copias de seguridad](data.md): catálogos, fuentes y migraciones.
 - [Distribución de escritorio](release-notes.md): descargas, requisitos y avisos Windows/Linux.

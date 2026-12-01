@@ -15,3 +15,8 @@ test('la configuración de escritorio persiste sin perderse por JSON inválido',
 test('el puente de escritorio solo permite el origen local exacto',()=>{
  assert.equal(trustedFrame({url:'http://127.0.0.1:1234/#library'},'http://127.0.0.1:1234'),true);for(const url of ['http://127.0.0.1:5678','https://evil.example','file:///tmp/a','invalid'])assert.equal(trustedFrame({url},'http://127.0.0.1:1234'),false);
 });
+
+test('solo la página fija de reporte puede abrirse en el navegador del sistema',async()=>{
+ const {supportIssueUrl,SUPPORT_ISSUE_URL}=await import('../desktop/settings.mjs');assert.equal(supportIssueUrl(SUPPORT_ISSUE_URL),SUPPORT_ISSUE_URL);
+ for(const value of ['file:///tmp/privado','javascript:alert(1)','https://evil.example',SUPPORT_ISSUE_URL+'&redirect=https://evil.example','https://github.com/CrisKrus/la-previa-music'])assert.equal(supportIssueUrl(value),null);
+});

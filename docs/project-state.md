@@ -506,3 +506,18 @@ Comprobar si la reproducción dentro de La Previa estaba contemplada y, al falta
 **Why:** un usuario Windows no puede exportar sin cambios voluntarios y confunde M3U8/manifiesto con un error. No hay evidencia suficiente para atribuir su caso a una causa concreta.
 **Where:** `app/exporter.mjs`, `app/export-validation.mjs`, `web/app.js`, pruebas y `docs/export.md`; issues públicos sin datos personales.
 **Learned:** el catch anterior descartaba códigos del sistema y la igualdad estricta de mtime bloqueaba bytes idénticos. No se relajan rutas/no sobrescritura, no se cambian datos del catálogo, y los cambios reales/no verificables siguen bloqueando. Engram no está disponible en las herramientas de esta sesión; este registro conserva la continuidad.
+
+
+## Decisión — informes beta sin telemetría (2026-12-01)
+
+**What:** informe JSON voluntario con versión/runtime/plataforma y 100 eventos técnicos en memoria por biblioteca; proyección por campos/códigos permitidos, revisión previa y descarga o copia manual.
+**Why:** el reporte Windows evidencia que un mensaje genérico no permite investigar con precisión; se necesita contexto sin subir música ni datos personales.
+**Where:** `app/diagnostics.mjs`, servidor/exportador, interfaz, apertura externa limitada en escritorio, `.github/ISSUE_TEMPLATE/bug_report.yml`, pruebas y `docs/beta-reporting.md`.
+**Learned:** se excluyen mensajes y stacks en lugar de intentar anonimizar rutas mediante regex. No se guardan logs al disco ni hay identidad permanente. El manifiesto de exportación contiene nombres y no debe confundirse con el informe seguro. Los fallos de arranque y errores de navegador no están cubiertos por este MVP.
+
+## Validación — informes beta locales
+
+- Informe y flujo de revisión/descarga probados con datos sintéticos, junto con autenticación, proyección de privacidad, límite de memoria y fallos API/análisis/copia.
+- `npm run check` y suite automatizada correctos; smoke de Electron de desarrollo en macOS arm64 correcto: importación, análisis, exportación real de un MP3 sintético e informe de diagnóstico sin datos del catálogo. La prueba nativa que ya ejecuta CI en Windows/Linux exige ahora también exportación y diagnóstico.
+- No se pudo hacer revisión visual mediante CUA: el host de navegador no está disponible. Las pruebas de render/descarga aisladas y el smoke no sustituyen esa revisión ni la validación del equipo Windows afectado.
+- Los issues #20/#21 y el índice #1 contienen el seguimiento público; permanecen abiertos. No hay push, tag ni nueva release en esta sesión; los binarios existentes aún no incorporan estos cambios.

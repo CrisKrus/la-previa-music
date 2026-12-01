@@ -9,6 +9,7 @@ export const safeName = name => {
   while(Buffer.byteLength(chars.join(''),'utf8')>160) chars.pop();
   return chars.join('').replace(/[. ]+$/g,'') || 'Sin nombre';
 };
+const exportError=(code,message)=>Object.assign(new Error(message),{code});
 const inside = (root, value) => value === root || value.startsWith(root + path.sep);
 export async function safeSource(source, relative) {
   const root=await realpath(source), file=await realpath(path.resolve(root,relative));
@@ -24,7 +25,7 @@ async function checkParents(destination, relative) {
   }
 }
 export class Exporter {
-  constructor(catalog, source) {this.catalog=catalog;this.source=source;this.plans=new Map();this.job={running:false};}
+  constructor(catalog, source, {diagnostics}={}) {this.diagnostics=diagnostics;this.catalog=catalog;this.source=source;this.plans=new Map();this.job={running:false};}
   signature(lists) {return createHash('sha256').update(JSON.stringify(lists.map(l=>({id:l.id,name:l.name,date:l.date,tracks:l.tracks.map(t=>[t.id,t.path,t.size,t.sha256,t.missing,t.error])})))).digest('hex');}
   lists(scope,id) {
     if(scope==='playlist') return [this.catalog.playlist(id)];
@@ -69,6 +70,7 @@ export class Exporter {
     const plan={token,scope,id,destination:dest,root,files,lists:lists.map(l=>({id:l.id,name:l.name,date:l.date})),bytes,free,
       conflicts,sourceIssues,unavailable:[...new Set(unavailable)],canExport:!conflicts.length && !unavailable.length && free>=bytes+1024*1024,
       signature:this.signature(lists),createdAt:Date.now()};
+    this.diagnostics?.record('export_preview',plan);
     this.plans.set(token,plan);
     for(const [key,p] of this.plans) if(Date.now()-p.createdAt>15*60*1000) this.plans.delete(key);
     return this.publicPlan(plan);
@@ -78,19 +80,20 @@ export class Exporter {
     return {...rest,files:plan.files.map(({source,mtime,...f})=>f)};
   }
   async execute(token) {
-    if(this.job.running || this.starting) throw new Error('Ya hay una exportación en curso.');
+    if(this.job.running || this.starting) throw exportError('EXPORT_BUSY','Ya hay una exportación en curso.');
     this.starting=true;
     try {
     const plan=this.plans.get(token);
-    if(!plan || Date.now()-plan.createdAt>15*60*1000) throw new Error('La vista previa ha caducado. Genera otra.');
-    if(!plan.canExport) throw new Error('Resuelve los conflictos de la vista previa antes de exportar.');
-    if(this.signature(this.lists(plan.scope,plan.id))!==plan.signature) throw new Error('La selección ha cambiado. Genera una nueva vista previa.');
+    if(!plan || Date.now()-plan.createdAt>15*60*1000) throw exportError('EXPORT_PREVIEW_EXPIRED','La vista previa ha caducado. Genera otra.');
+    if(!plan.canExport) throw exportError('EXPORT_BLOCKED','Resuelve los conflictos de la vista previa antes de exportar.');
+    if(this.signature(this.lists(plan.scope,plan.id))!==plan.signature) throw exportError('EXPORT_SELECTION_CHANGED','La selección ha cambiado. Genera una nueva vista previa.');
     const fresh=await this.preview({scope:plan.scope,id:plan.id,destination:plan.destination});
     this.plans.delete(fresh.token);
-    if(!fresh.canExport || fresh.destination!==plan.destination || fresh.root!==plan.root) throw new Error('El destino o los archivos han cambiado. Genera otra vista previa.');
+    if(!fresh.canExport || fresh.destination!==plan.destination || fresh.root!==plan.root) throw exportError('EXPORT_REVALIDATION_FAILED','El destino o los archivos han cambiado. Genera otra vista previa.');
     this.plans.delete(token);
     this.job={running:true,total:plan.files.length,copied:0,bytes:0,errors:[],destination:path.join(plan.destination,plan.root),startedAt:new Date().toISOString()};
-    this.pending=this.copy(plan).catch(e=>{this.job.errors.push(e.message);this.job.running=false;});
+    this.diagnostics?.record('export_started',this.job);
+    this.pending=this.copy(plan).catch(e=>{this.diagnostics?.record('export_failed',{...this.job,code:e.code});this.job.errors.push(e.message);this.job.running=false;});
     return {...this.job};
     } finally { this.starting=false; }
   }
@@ -99,7 +102,7 @@ export class Exporter {
       for(const file of plan.files) {
         const currentSource=await safeSource(this.source,this.catalog.track(file.trackId).path);
         const info=await stat(currentSource);
-        if(currentSource!==file.source || info.size!==file.size || info.mtimeMs!==file.mtime) throw new Error(`El archivo «${file.title}» ha cambiado. Se ha detenido la copia.`);
+        if(currentSource!==file.source || info.size!==file.size || info.mtimeMs!==file.mtime) throw exportError('SOURCE_CHANGED_DURING_COPY',`El archivo «${file.title}» ha cambiado. Se ha detenido la copia.`);
         await checkParents(plan.destination,file.relative);
         const target=path.join(plan.destination,file.relative);
         if(inside(await realpath(this.source),target)) throw new Error('Destino no permitido.');
@@ -119,7 +122,8 @@ export class Exporter {
       const manifest=path.join(plan.root,`la-previa-${randomUUID()}.json`);
       await checkParents(plan.destination,manifest);
       await writeFile(path.join(plan.destination,manifest),JSON.stringify({exportedAt:new Date().toISOString(),lists:plan.lists,files:plan.files.map(({source,mtime,...f})=>f)},null,2),{flag:'wx'});
-    } catch(e) {this.job.errors.push(`${e.message} Las copias completadas se conservan; no se ha borrado ni sobrescrito ningún archivo.`);}
+    } catch(e) {this.diagnostics?.record('export_failed',{...this.job,code:e.code});this.job.errors.push(`${e.message} Las copias completadas se conservan; no se ha borrado ni sobrescrito ningún archivo.`);}
+    if(!this.job.errors.length)this.diagnostics?.record('export_finished',this.job);
     this.job.running=false;this.job.finishedAt=new Date().toISOString();
     return this.job;
   }

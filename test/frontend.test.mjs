@@ -7,10 +7,10 @@ const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 function element(){const listeners=new Map();return {listeners,scrollTop:0,focus(){},getBoundingClientRect(){return {top:0};},innerHTML:'',content:'test-token',open:false,hidden:true,id:'',tagName:'BODY',dataset:{},classList:{toggle(){}},addEventListener(type,listener){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(listener);},showModal(){this.open=true;},close(){this.open=false;},querySelector(){return null;}};}
 async function harness(options={}){
  const nodes=new Map();const get=key=>{if(!nodes.has(key))nodes.set(key,element());return nodes.get(key);};
- const document={querySelector:get,activeElement:element(),addEventListener(){}};
+ const downloads=[];const document={querySelector:get,activeElement:element(),addEventListener(){},body:{append(){}},createElement(){const link={click(){downloads.push({href:link.href,download:link.download});},remove(){}};return link;}};
  const location={hash:'#library'},window={addEventListener(){},scrollTo(){}};
  const track={id:'test-track',title:'<script>alert(1)</script>',artist:'Artista & amigos',album:'Álbum',year:2020,duration:180,size:100,bpm:128,path:'test.mp3',status:'pending',verified:false,classification:{genres:['Electrónica'],energy:3,functions:['Activar'],tags:['Comodín'],notes:''},proposal:{confidence:'media',classification:{genres:['Electrónica'],energy:null,functions:[],tags:[],notes:''},evidence:[{reason:'Etiqueta Dance'}]}};
- const state={source:'/music/src',stats:{total:3197,pending:3197,proposed:2535,verified:0,bytes:12000000000,duration:720000,events:1,playlists:1,issues:0,duplicates:0,genres:[{name:'Electrónica',count:152}],decades:[2020],lastScan:'2026-11-27T12:00:00Z',lastClassification:'2026-11-27T12:30:00Z',withEnergy:3197,withFunctions:3197,withTags:59,decisions:0},constants:{genres:['Electrónica','Pop'],functions:['Activar'],tags:['Comodín']},events:[{id:'event',name:'Nochevieja',date:'2026-12-31',audience:'Amigos',notes:'',playlist_count:1,track_count:1,created_at:'2026-11-27T12:00:00Z',updated_at:'2026-11-27T12:00:00Z'}],playlists:[{id:'list',name:'Electrónica',date:'2026-12-30',event_ids:['event','event2'],event_count:2,events:[{id:'event',name:'Nochevieja',date:'2026-12-31'},{id:'event2',name:'Cumpleaños',date:'2027-01-12'}],intent:'Electrónica',track_count:1,duration:180}],scan:{running:false},learnedRules:0};
+ const state={version:'0.2.0',source:'/music/src',stats:{total:3197,pending:3197,proposed:2535,verified:0,bytes:12000000000,duration:720000,events:1,playlists:1,issues:0,duplicates:0,genres:[{name:'Electrónica',count:152}],decades:[2020],lastScan:'2026-11-27T12:00:00Z',lastClassification:'2026-11-27T12:30:00Z',withEnergy:3197,withFunctions:3197,withTags:59,decisions:0},constants:{genres:['Electrónica','Pop'],functions:['Activar'],tags:['Comodín']},events:[{id:'event',name:'Nochevieja',date:'2026-12-31',audience:'Amigos',notes:'',playlist_count:1,track_count:1,created_at:'2026-11-27T12:00:00Z',updated_at:'2026-11-27T12:00:00Z'}],playlists:[{id:'list',name:'Electrónica',date:'2026-12-30',event_ids:['event','event2'],event_count:2,events:[{id:'event',name:'Nochevieja',date:'2026-12-31'},{id:'event2',name:'Cumpleaños',date:'2027-01-12'}],intent:'Electrónica',track_count:1,duration:180}],scan:{running:false},learnedRules:0};
  state.events.push({id:'event2',name:'Cumpleaños',date:'2027-01-12',playlist_count:1,track_count:1});
  options.configure?.(state);const requests=[];
  const fetch=async (url,init={})=>{requests.push({url,...init});
@@ -21,9 +21,9 @@ async function harness(options={}){
   for(const event of state.events){const lists=state.playlists.filter(p=>p.event_ids.includes(event.id));event.playlist_count=lists.length;event.track_count=lists.reduce((sum,p)=>sum+p.track_count,0);}
   return {ok:true,json:async()=>({event:state.events.find(e=>e.id===attach[1])})};
  }
- return {ok:true,json:async()=>url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url==='/api/history'?{history:[]}:url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
- const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction};');
- const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{});return {app,nodes,get,location,state,requests};
+ return {ok:true,json:async()=>url==='/api/diagnostics'?{schemaVersion:1,app:{version:'0.2.0'},environment:{platform:'win32',arch:'x64'},events:[]}:url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url==='/api/history'?{history:[]}:url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
+ const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,showDiagnostics,downloadDiagnostics,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction};');
+ const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{});return {app,nodes,get,location,state,requests,downloads};
 }
 test('renderiza biblioteca realista con estados y escapa metadatos',async()=>{
  const h=await harness();const html=h.get('#main').innerHTML;assert.match(html,/Tu biblioteca/);assert.match(html,/2[.,]?535/);assert.match(html,/Propuesta/);assert.match(html,/Clasificación inicial guardada/);assert.match(html,/data-filter="tag"/);assert.match(html,/function-chip/);assert.match(html,/Comodín/);assert.match(html,/&lt;script&gt;alert/);assert.ok(!html.includes('<script>alert'));assert.ok(!html.includes('undefined'));assert.ok(!html.includes('NaN'));
@@ -104,4 +104,21 @@ test('la exportación explica auxiliares y cada bloqueo sin culpar al usuario',a
  const h=await harness();h.app.exportDialog('playlist','list');
  h.app.showExportPreview({canExport:false,files:[],bytes:0,free:9999999,root:'Salida',destination:'/usb',conflicts:[],unavailable:['Tema'],sourceIssues:[{title:'<privado>',reason:'access_denied',code:'EACCES'}]});
  const html=h.get('#modal').innerHTML;assert.match(html,/incidencias antes de copiar/);assert.match(html,/Lista de reproducción \(.m3u8\)/);assert.match(html,/Registro de exportación/);assert.match(html,/no son errores/);assert.match(html,/Sin permiso de lectura/);assert.match(html,/EACCES/);assert.match(html,/&lt;privado&gt;/);assert.match(html,/necesariamente que hayas modificado/);assert.match(html,/data-action="execute-export"[^>]*disabled/);
+});
+
+
+test('el reporte muestra primero el contenido sin enviar nada y permite volver a exportación',async()=>{
+ const h=await harness();assert.equal(h.get('#app-version').textContent,'0.2.0');
+ h.app.exportDialog('playlist','list');const plan={canExport:false,files:[],bytes:0,free:9999999,root:'Salida',destination:'/usb',conflicts:[],unavailable:[],sourceIssues:[]};h.app.showExportPreview(plan);
+ await h.app.handleAction('diagnostics',{dataset:{returnExport:'true'}});const html=h.get('#modal').innerHTML;
+ assert.match(html,/Nada se envía automáticamente/);assert.match(html,/textarea[^>]*readonly/);assert.match(html,/schemaVersion/);assert.match(html,/Descargar informe revisado/);assert.match(html,/bug_report.yml/);assert.match(html,/Volver a la vista previa/);assert.match(html,/hasta 100 eventos/);
+ assert.equal(h.requests.filter(r=>r.method==='POST').length,0);assert.equal(h.requests.filter(r=>r.url==='/api/diagnostics').length,1);
+ await h.app.handleAction('back-export-preview',{dataset:{}});assert.match(h.get('#modal').innerHTML,/incidencias antes de copiar/);
+});
+
+
+test('la descarga genera solo el JSON revisado mediante un enlace local',async()=>{
+ const h=await harness();await h.app.showDiagnostics();await h.app.handleAction('download-diagnostics',{dataset:{}});
+ assert.equal(h.downloads.length,1);const download=h.downloads[0];assert.equal(download.download,'la-previa-diagnostico.json');assert.match(download.href,/^blob:/);
+ const report=await (await fetch(download.href)).json();assert.equal(report.app.version,'0.2.0');assert.deepEqual(report.events,[]);URL.revokeObjectURL(download.href);assert.equal(h.requests.filter(r=>r.method==='POST').length,0);
 });

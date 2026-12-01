@@ -14,7 +14,11 @@ El [issue índice #1](https://github.com/CrisKrus/la-previa-music/issues/1), fij
 
 Los tres milestones son grupos temáticos, **no versiones ni fechas de entrega**. Su numeración no sustituye la siguiente tarea explícita. El orden recomendado está en el índice; se puede avanzar en paralelo cuando no haya dependencias. No se han asignado responsables ni plazos arbitrarios. La licencia (P1) puede decidirse en paralelo a la validación, aunque esté agrupada en el tercer hito.
 
-## Siguiente tarea · Reproducción integrada
+## Incidencias de la beta en curso
+
+La petición del 01/12/2026 abre una intervención puntual antes de continuar el backlog: [#20](https://github.com/CrisKrus/la-previa-music/issues/20) (bloqueo Windows y claridad de exportación) y [#21](https://github.com/CrisKrus/la-previa-music/issues/21) (informes técnicos locales y reportes guiados). La corrección e instrumentación se validan localmente; quedan contraste del equipo afectado, validación Windows y distribución en una nueva versión. No se consideran resueltos los issues de validación #2/#4 ni se cambia el orden relativo del backlog anterior.
+
+## Siguiente tarea del backlog · Reproducción integrada
 
 - [ ] **P1 · Siguiente a implementar** · [#19](https://github.com/CrisKrus/la-previa-music/issues/19) — Reproducir canciones dentro de la aplicación con un reproductor integrado.
 

@@ -72,3 +72,19 @@ test('clasifica errores de lectura simulados sin revelar rutas ni mensajes',asyn
 test('rechaza un cambio durante la verificación de huella',async()=>{
  let calls=0;const result=await inspectExportSource('/music',{path:'tema.mp3',size:1,sha256:'known'},{mtime:1},async()=>'/music/tema.mp3',{statFile:async()=>({isFile:()=>true,size:1,mtimeMs:++calls+1}),openFile:async()=>({close:async()=>{}}),readHash:async()=>'known'});assert.equal(result.issue.reason,'changed_during_check');
 });
+
+test('el diagnóstico de copia conserva código y contadores, no el mensaje privado',async t=>{
+ const {Diagnostics}=await import('../app/diagnostics.mjs');const w=await setup(t),diagnostics=new Diagnostics();w.exporter.diagnostics=diagnostics;
+ const p=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});
+ // Simulate disconnect after execute's preflight but before the asynchronous copy.
+ w.exporter.copy=async()=>{throw Object.assign(new Error('ruta privada de usuario'),{code:'EIO'});};
+ await w.exporter.execute(p.token);await w.exporter.pending;
+ const events=diagnostics.report().events;assert.ok(events.some(e=>e.type==='export_started'));assert.ok(events.some(e=>e.type==='export_failed'&&e.code==='EIO'&&e.copied===0));assert.ok(!JSON.stringify(events).includes('ruta privada'));
+});
+test('un conflicto durante la copia registra el fallo con las copias completadas intactas',async t=>{
+ const {Diagnostics}=await import('../app/diagnostics.mjs');const w=await setup(t),diagnostics=new Diagnostics();w.exporter.diagnostics=diagnostics;
+ const p=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination}),plan=w.exporter.plans.get(p.token);
+ await mkdir(path.dirname(path.join(w.destination,p.files[1].relative)),{recursive:true});await writeFile(path.join(w.destination,p.files[1].relative),'no sobrescribir');
+ w.exporter.job={running:true,total:2,copied:0,bytes:0,errors:[]};await w.exporter.copy(plan);
+ assert.equal(w.exporter.job.copied,1);assert.equal(await readFile(path.join(w.destination,p.files[1].relative),'utf8'),'no sobrescribir');assert.ok(diagnostics.report().events.some(e=>e.type==='export_failed'&&e.code==='EEXIST'&&e.copied===1));
+});

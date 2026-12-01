@@ -16,6 +16,6 @@ try{
   child.on('error',e=>{clearTimeout(timer);reject(e);});child.on('exit',(code,signal)=>{clearTimeout(timer);if(code===0)resolve();else reject(new Error(`La aplicación terminó con ${code??signal}.`));});
  });
  const report=JSON.parse(await readFile(path.join(temporary,'report.json'),'utf8'));
- if(report.ok!==true||report.tracks!==1)throw new Error('El informe de arranque no es válido.');
+ if(report.ok!==true||report.tracks!==1||report.exported!==1||report.diagnostics!==true)throw new Error('El informe de arranque no es válido.');
  console.log('DESKTOP_SMOKE_OK',JSON.stringify(report));
 }finally{await rm(temporary,{recursive:true,force:true});}

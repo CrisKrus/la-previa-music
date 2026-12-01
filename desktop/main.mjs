@@ -5,7 +5,7 @@ import {access,mkdir,realpath,writeFile} from 'node:fs/promises';
 import {createApp} from '../app/server.mjs';
 import {scanLibrary} from '../app/scanner.mjs';
 import {analyzeAudio} from '../app/audio-analysis.mjs';
-import {catalogDirectory,readSettings,saveSettings,trustedFrame} from './settings.mjs';
+import {catalogDirectory,readSettings,saveSettings,trustedFrame,supportIssueUrl} from './settings.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const smoke=process.argv.includes('--smoke-test');
 if(smoke){if(!process.env.LA_PREVIA_SMOKE_ROOT)throw new Error('Falta el directorio temporal de pruebas.');app.setPath('userData',path.resolve(process.env.LA_PREVIA_SMOKE_ROOT,'user-data'));}
@@ -50,7 +50,17 @@ async function reportSmoke(){
  await analyzeAudio(path.join(runtime.source,'Prueba.mp3'),4);
  const response=await fetch(runtime.url+'/api/state',{headers:{'X-App-Token':runtime.api.token}});const data=await response.json();
  if(!response.ok||result.errors||data.stats.total!==1)throw new Error('El paquete no ha podido importar el audio de prueba.');
- const report={ok:true,platform:process.platform,arch:process.arch,electron:process.versions.electron,node:process.versions.node,tracks:data.stats.total,source:runtime.source,loadedURL:win.webContents.getURL()};
+ const destination=path.join(process.env.LA_PREVIA_SMOKE_ROOT,'export');await mkdir(destination);
+ const list=runtime.api.catalog.savePlaylist({name:'Prueba de exportación',date:'2026-12-01'});
+ const track=runtime.api.catalog.allTracks()[0];runtime.api.catalog.addToPlaylist(list.id,[track.id]);
+ const request=async(endpoint,body)=>{const response=await fetch(runtime.url+endpoint,{method:body?'POST':'GET',headers:{'X-App-Token':runtime.api.token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const value=await response.json();if(!response.ok)throw new Error('Fallo en '+endpoint);return value;};
+ const {plan}=await request('/api/export/preview',{scope:'playlist',id:list.id,destination});
+ if(!plan.canExport)throw new Error('El paquete bloquea la exportación sintética.');
+ await request('/api/export/execute',{token:plan.token});await runtime.api.exporter.pending;
+ const job=runtime.api.exporter.job;if(job.errors.length||job.copied!==1)throw new Error('La copia sintética ha fallado.');
+ const diagnostics=await request('/api/diagnostics'),serialized=JSON.stringify(diagnostics);
+ if(!diagnostics.events.some(e=>e.type==='export_finished')||[runtime.source,destination,track.id,track.path,list.name,runtime.api.token].some(value=>serialized.includes(value)))throw new Error('El informe de diagnóstico no es válido o contiene datos privados.');
+ const report={ok:true,platform:process.platform,arch:process.arch,electron:process.versions.electron,node:process.versions.node,tracks:data.stats.total,exported:job.copied,diagnostics:true,source:runtime.source,loadedURL:win.webContents.getURL()};
  await writeFile(path.join(process.env.LA_PREVIA_SMOKE_ROOT,'report.json'),JSON.stringify(report,null,2));
  await stopRuntime();app.exit(0);
 }
@@ -70,7 +80,7 @@ else{
   session.defaultSession.setPermissionCheckHandler(()=>false);
   win=new BrowserWindow({width:1400,height:940,minWidth:720,minHeight:600,title:'La Previa',backgroundColor:'#101015',show:!smoke,
    webPreferences:{preload:path.join(root,'desktop/preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,webviewTag:false}});
-  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  win.webContents.setWindowOpenHandler(({url})=>{const support=supportIssueUrl(url);if(support)void shell.openExternal(support).catch(()=>dialog.showErrorBox('No se pudo abrir GitHub','Comparte el informe con el equipo por tu canal habitual.'));return {action:'deny'};});
   win.webContents.on('will-navigate',(event,url)=>{if(!trustedFrame({url},origin))event.preventDefault();});
   win.webContents.on('will-redirect',(event,url)=>{if(!trustedFrame({url},origin))event.preventDefault();});
   win.webContents.on('will-attach-webview',event=>event.preventDefault());

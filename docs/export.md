@@ -41,3 +41,5 @@ La vista previa indica el motivo de cada canción; el bloqueo no implica que la 
 - **Análisis fallido o antigua marca de ausencia:** actualiza la biblioteca y revisa las incidencias. No se omite silenciosamente ninguna canción.
 
 Reporte Windows en investigación: [#20](https://github.com/CrisKrus/la-previa-music/issues/20). La fecha distinta con contenido idéntico es un falso bloqueo reproducible; todavía no está confirmado que sea la causa del equipo que lo reportó. La fecha y su precisión dependen del sistema de archivos: [documentación de Node.js](https://nodejs.org/docs/latest-v24.x/api/fs.html#stat-time-values). La copia conserva la comprobación de tamaño/fecha entre vista previa y lectura; no es una instantánea atómica frente a escrituras externas simultáneas.
+
+Si el bloqueo persiste, genera un [informe técnico revisable](beta-reporting.md) antes de cerrar y envíalo al equipo. No envíes el manifiesto JSON de la exportación ni el catálogo.

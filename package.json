@@ -12,7 +12,7 @@
     "dev": "node --watch app/server.mjs",
     "scan": "node app/scan-cli.mjs",
     "test": "node --test test/*.test.mjs",
-    "check": "node --check app/server.mjs && node --check app/catalog.mjs && node --check app/scanner.mjs && node --check app/exporter.mjs && node --check app/export-validation.mjs && node --check web/app.js && node --check app/classifier.mjs && node --check app/classification-rules.mjs && node --check app/audio-analysis.mjs && node --check app/enrichment.mjs && node --check app/classify-cli.mjs && node --check desktop/main.mjs && node --check desktop/preload.cjs && node --check desktop/settings.mjs && node --check scripts/fetch-ffmpeg.mjs && node --check scripts/smoke-desktop.mjs && node --check scripts/verify-package.mjs && node --check scripts/release.mjs",
+    "check": "node --check app/server.mjs && node --check app/catalog.mjs && node --check app/scanner.mjs && node --check app/exporter.mjs && node --check app/export-validation.mjs && node --check app/diagnostics.mjs && node --check web/app.js && node --check app/classifier.mjs && node --check app/classification-rules.mjs && node --check app/audio-analysis.mjs && node --check app/enrichment.mjs && node --check app/classify-cli.mjs && node --check desktop/main.mjs && node --check desktop/preload.cjs && node --check desktop/settings.mjs && node --check scripts/fetch-ffmpeg.mjs && node --check scripts/smoke-desktop.mjs && node --check scripts/verify-package.mjs && node --check scripts/release.mjs",
     "classify": "node app/classify-cli.mjs",
     "desktop": "electron .",
     "pack": "electron-builder --config build/electron-builder.json --dir --publish never",
