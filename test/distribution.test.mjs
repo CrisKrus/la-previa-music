@@ -27,3 +27,8 @@ test('CI valida SemVer antes de descargar y publica con el helper sin prefijo de
 test('la prueba nativa exige exportación real y diagnóstico sin datos del catálogo',async()=>{
  const main=await load('desktop/main.mjs'),runner=await load('scripts/smoke-desktop.mjs');assert.match(main,/request\('\/api\/export\/preview'/);assert.match(main,/request\('\/api\/export\/execute'/);assert.match(main,/request\('\/api\/diagnostics'/);assert.match(main,/track.id,track.path,list.name,runtime.api.token/);assert.match(runner,/report.exported!==1/);assert.match(runner,/report.diagnostics!==true/);
 });
+
+test('los lockfiles fijan cross-spawn corregido sin la versión vulnerable de compilación',async()=>{
+ const npm=JSON.parse(await load('package-lock.json')),dependency=npm.packages['node_modules/cross-spawn'],pnpm=await load('pnpm-lock.yaml');
+ assert.equal(dependency.version,'7.1.2');assert.ok(pnpm.includes('cross-spawn@'+dependency.version));assert.ok(pnpm.includes(dependency.integrity));assert.ok(!pnpm.includes('cross-spawn@7.0.6'));assert.ok(!pnpm.includes('cross-spawn: 7.0.6'));
+});

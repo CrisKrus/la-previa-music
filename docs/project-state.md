@@ -578,3 +578,10 @@ Investigar el bloqueo de exportación reportado por un usuario Windows, abrir is
 - `.github/ISSUE_TEMPLATE/bug_report.yml`, `docs/beta-reporting.md`, `docs/export.md` — reporte guiado, privacidad y recuperación.
 - `test/*test.mjs` — regresiones sintéticas de fechas/raíces/ausencia/permisos, privacidad, API, render/descarga y distribución.
 - `.build/beta-issues/` — preparación y resultados locales ignorados por Git, sin biblioteca real.
+
+## Corrección — dependencia de compilación cross-spawn (2026-12-01)
+
+**What:** actualizada únicamente `cross-spawn` de 7.0.6 a 7.1.2 en los lockfiles npm/pnpm, con regresión de versión/integridad.
+**Why:** la auditoría previa a v0.3.0 bloqueó la publicación por el nuevo aviso crítico [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), corregido desde 7.1.0. La dependencia procede de electron-builder, no del runtime musical empaquetado.
+**Where:** `package-lock.json`, `pnpm-lock.yaml`, `test/distribution.test.mjs`; sin cambiar dependencias directas ni omitir la auditoría.
+**Learned:** `pnpm import` normalizaba otras resoluciones no relacionadas; se conserva el grafo existente y solo se trasladan la versión y la integridad obtenidas del registro npm para cross-spawn.
