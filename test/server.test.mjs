@@ -80,3 +80,11 @@ test('un fallo del análisis deja un código seguro en el informe',async t=>{
  const w=await setup(t);await rm(w.source,{recursive:true});await w.request('/api/scan','POST',{});await until(async()=>!(await w.request('/api/jobs')).data.scan.running);
  const report=(await w.request('/api/diagnostics')).data;assert.ok(report.events.some(e=>e.type==='scan_failed'&&e.code==='ENOENT'));assert.ok(!JSON.stringify(report).includes(w.source));
 });
+
+test('una raíz de volumen como fuente también bloquea crear directorios dentro de ella',async t=>{
+ const w=await setup(t),anchor=path.parse(w.source).root,app=createApp({source:anchor,dataDir:path.join(w.root,'root-data')});
+ try {
+  await new Promise(r=>app.server.listen(0,'127.0.0.1',r));
+  const response=await fetch(`http://127.0.0.1:${app.server.address().port}/api/directories`,{method:'POST',headers:{'X-App-Token':app.token,'Content-Type':'application/json'},body:JSON.stringify({parent:w.destination,name:'No crear'})});assert.equal(response.status,400);assert.match((await response.json()).error,/biblioteca original/);
+ } finally {await app.close();}
+});

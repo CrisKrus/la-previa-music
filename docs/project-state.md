@@ -521,3 +521,60 @@ Comprobar si la reproducción dentro de La Previa estaba contemplada y, al falta
 - `npm run check` y suite automatizada correctos; smoke de Electron de desarrollo en macOS arm64 correcto: importación, análisis, exportación real de un MP3 sintético e informe de diagnóstico sin datos del catálogo. La prueba nativa que ya ejecuta CI en Windows/Linux exige ahora también exportación y diagnóstico.
 - No se pudo hacer revisión visual mediante CUA: el host de navegador no está disponible. Las pruebas de render/descarga aisladas y el smoke no sustituyen esa revisión ni la validación del equipo Windows afectado.
 - Los issues #20/#21 y el índice #1 contienen el seguimiento público; permanecen abiertos. No hay push, tag ni nueva release en esta sesión; los binarios existentes aún no incorporan estos cambios.
+
+## Descubrimiento — raíces de unidad rechazadas por el confinamiento
+
+**What:** el helper anterior comprobaba `root + separador`; para una raíz `E:\` construía `E:\\` y rechazaba `E:\tema.mp3`, aunque el archivo estuviera intacto dentro de la biblioteca. También fallaba con `/` y raíces UNC terminadas en separador.
+**Why:** investigación del reporte Windows #20; es una segunda causa reproducible, más específica que la diferencia de fecha, sin confirmar aún la ubicación elegida por el usuario.
+**Where:** confinamiento en `app/exporter.mjs` y protección de creación de directorios en `app/server.mjs`.
+**Learned:** las raíces ya terminan en separador. Debe usarse la relación de rutas, distinguir volúmenes/servidores y probar raíces y prefijos hermanos sin acceder a música real.
+
+## Corrección — confinamiento portable de raíces (2026-12-01)
+
+**What:** sustituida la concatenación de prefijos por `path.relative` en un helper común para origen/destino y creación de carpetas. Se admiten archivos dentro de raíces de disco/UNC y se conservan los bloqueos entre volúmenes, servidores, prefijos hermanos y traversal.
+**Why:** falso bloqueo reproducible en #20 al elegir toda una unidad como biblioteca; el mismo defecto omitía la protección de destinos dentro de una fuente raíz.
+**Where:** `app/path-safety.mjs`, exportador, servidor, pruebas portables Windows/POSIX y guía de exportación.
+**Learned:** elegir toda una unidad como fuente implica que el destino debe estar en otra unidad; permitir sus canciones no autoriza exportar dentro de esa misma biblioteca. Las pruebas no escanean raíces ni modifican bibliotecas reales.
+
+## Goal
+
+Investigar el bloqueo de exportación reportado por un usuario Windows, abrir issues accionables y mejorar los reportes de errores de la beta.
+
+## Instructions
+
+- Commits atómicos tras validar, sin push ni reescritura. Identidad canónica del propietario conservada.
+- No tocar `src/`, el catálogo ni las clasificaciones reales. Todas las pruebas con datos sintéticos/temporales.
+- La mejora de soporte debe aportar precisión sin subir música ni datos personales automáticamente.
+
+## Discoveries
+
+- El aviso anterior mezclaba ausencia, errores de análisis/acceso y cambios de fecha/contenido, perdiendo los códigos del sistema.
+- Reproducidos dos falsos bloqueos: bytes idénticos con fecha distinta y raíces de unidad/UNC rechazadas al duplicar el separador final.
+- La causa concreta del reporte original sigue sin confirmarse; se ha pedido versión y si la carpeta fuente era raíz o subcarpeta, sin rutas personales.
+- El manifiesto de exportación incluye nombres; no es un informe de diagnóstico anónimo. Engram no estaba disponible y la continuidad se conserva aquí.
+
+## Accomplished
+
+- Creados #20 y #21, P1 en validación con uso real, y enlazados desde #1 y el roadmap. Checklists de implementación actualizados; los issues siguen abiertos con publicación/validación pendientes.
+- `00e3e3b`: causas de bloqueo diferenciadas, comprobación SHA-256 cuando solo cambia la fecha y explicación de M3U8/JSON.
+- `26daaaa`: informe JSON local revisable/descargable, 100 eventos permitidos por biblioteca, sin audio/rutas/nombres/IDs/tokens/mensajes crudos; plantilla de bug y documentación. Versión de UI sincronizada con paquete.
+- Corregido además el confinamiento para raíces Windows/UNC/POSIX con pruebas de volúmenes distintos, prefijos hermanos y traversal; commit independiente asociado a #20.
+- Validación final: `npm run check`, 96 pruebas y `git diff --check` correctos. `npm run smoke:desktop` correcto en Electron de desarrollo macOS arm64 con importación, análisis, exportación real sintética e informe sin datos del catálogo. CI exigirá lo mismo al probar los paquetes Windows/Linux, pero no se ha ejecutado CI remoto en esta sesión.
+- No se ha modificado la música original, creado un tag ni publicado una release. No hay revisión visual manual: el host CUA no estaba disponible.
+
+## Next Steps
+
+- Confirmar versión/configuración del usuario afectado y contrastar el motivo real con el nuevo diagnóstico; no dar su fallo por resuelto todavía.
+- Cuando el propietario lo solicite, subir los commits, ejecutar CI Windows/Linux y publicar una versión nueva; los descargables de v0.2.0 siguen sin cambios.
+- Validar visualmente reporte/descarga en Windows/Linux y la exportación en el equipo afectado antes de cerrar #20/#21. Mantener #2/#4 abiertos.
+- Después de esta intervención beta se conserva el orden previo del backlog, con #19 como siguiente tarea funcional.
+
+## Relevant Files
+
+- `app/export-validation.mjs`, `app/exporter.mjs`, `app/path-safety.mjs` — comprobaciones de origen, copia segura y confinamiento portable.
+- `app/diagnostics.mjs`, `app/server.mjs` — eventos permitidos en memoria e informe autenticado.
+- `web/app.js`, `web/index.html` — mensajes explicativos, soporte y descarga revisable, versión real.
+- `desktop/main.mjs`, `desktop/settings.mjs`, `scripts/smoke-desktop.mjs` — enlace externo fijo de soporte y prueba nativa de exportación/diagnóstico.
+- `.github/ISSUE_TEMPLATE/bug_report.yml`, `docs/beta-reporting.md`, `docs/export.md` — reporte guiado, privacidad y recuperación.
+- `test/*test.mjs` — regresiones sintéticas de fechas/raíces/ausencia/permisos, privacidad, API, render/descarga y distribución.
+- `.build/beta-issues/` — preparación y resultados locales ignorados por Git, sin biblioteca real.

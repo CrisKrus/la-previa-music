@@ -9,6 +9,7 @@ import { openDatabase } from './database.mjs';
 import { Catalog } from './catalog.mjs';
 import { scanLibrary } from './scanner.mjs';
 import { Exporter } from './exporter.mjs';
+import { inside } from './path-safety.mjs';
 import { Diagnostics, APP_VERSION, diagnosticOperation } from './diagnostics.mjs';
 import { directoryShortcuts } from './runtime.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -54,7 +55,7 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
           const input=await body(req);if(typeof input.name!=='string' || !input.name.trim() || input.name.length>100 || /[\/\\\x00-\x1f]/.test(input.name) || ['.','..'].includes(input.name.trim())) throw new Error('Nombre de carpeta no válido.');
           if(typeof input.parent!=='string' || !path.isAbsolute(input.parent)) throw new Error('Directorio no válido.');
           const parent=await realpath(input.parent), sourceRoot=await realpath(source);
-          if(parent===sourceRoot || parent.startsWith(sourceRoot+path.sep)) throw new Error('No se crean carpetas dentro de la biblioteca original.');
+          if(inside(sourceRoot,parent)) throw new Error('No se crean carpetas dentro de la biblioteca original.');
           const target=path.join(parent,input.name.trim());await mkdir(target);return send(res,201,{path:target});
         }
         if(method==='POST' && p==='/api/scan') {

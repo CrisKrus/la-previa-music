@@ -2,6 +2,7 @@ import path from 'node:path';
 import { realpath, stat, lstat, mkdir, copyFile, writeFile, statfs } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
+import { inside } from './path-safety.mjs';
 import { inspectExportSource } from './export-validation.mjs';
 export const safeName = name => {
   const chars=Array.from(String(name).normalize('NFC').replace(/[<>:"/\\|?*\x00-\x1F]/g,'-').replace(/\s+/g,' ').replace(/^[. ]+|[. ]+$/g,'')).slice(0,110);
@@ -10,7 +11,6 @@ export const safeName = name => {
   return chars.join('').replace(/[. ]+$/g,'') || 'Sin nombre';
 };
 const exportError=(code,message)=>Object.assign(new Error(message),{code});
-const inside = (root, value) => value === root || value.startsWith(root + path.sep);
 export async function safeSource(source, relative) {
   const root=await realpath(source), file=await realpath(path.resolve(root,relative));
   if(!inside(root,file) || file===root) throw Object.assign(new Error('Ruta de origen no permitida.'),{code:'SOURCE_OUTSIDE_LIBRARY'});

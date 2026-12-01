@@ -88,3 +88,11 @@ test('un conflicto durante la copia registra el fallo con las copias completadas
  w.exporter.job={running:true,total:2,copied:0,bytes:0,errors:[]};await w.exporter.copy(plan);
  assert.equal(w.exporter.job.copied,1);assert.equal(await readFile(path.join(w.destination,p.files[1].relative),'utf8'),'no sobrescribir');assert.ok(diagnostics.report().events.some(e=>e.type==='export_failed'&&e.code==='EEXIST'&&e.copied===1));
 });
+
+test('safeSource admite un archivo sintético bajo la raíz del sistema pero no el directorio raíz',async t=>{
+ const {safeSource}=await import('../app/exporter.mjs');const w=await workspace(t),file=path.join(w.source,'tema-1.mp3'),anchor=path.parse(file).root;
+ const {realpath}=await import('node:fs/promises');assert.equal(await safeSource(anchor,path.relative(anchor,file)),await realpath(file));
+ await assert.rejects(safeSource(anchor,'.'),{code:'SOURCE_OUTSIDE_LIBRARY'});
+ // With the whole volume selected, every destination on that volume is original library.
+ const exporter=new Exporter(w.catalog,anchor);await assert.rejects(exporter.preview({scope:'playlist',id:'unused',destination:w.destination}),/biblioteca original/);
+});
