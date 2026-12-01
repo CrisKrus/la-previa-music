@@ -592,3 +592,49 @@ Investigar el bloqueo de exportación reportado por un usuario Windows, abrir is
 **Why:** el usuario pide explícitamente hacer push y sacar una nueva versión; se elige MINOR por incorporar una función nueva compatible, sin sobrescribir v0.2.0.
 **Where:** `package.json`, versión raíz en `package-lock.json`, notas de distribución y GitHub Actions/Releases. La actualización de cross-spawn y de ambos lockfiles se registra en su commit independiente anterior; pnpm no guarda la versión del paquete raíz.
 **Learned:** se mantienen abiertos #20/#21 hasta validar el flujo en equipos reales; una publicación con smoke automatizado no equivale a confirmar la causa del reporte original. Engram sigue sin herramientas disponibles; este documento mantiene la continuidad.
+
+
+## Publicación — v0.3.0 verificada (2026-12-01)
+
+**What:** subidos `main` y el tag anotado `v0.3.0` sobre `de9d466`; release pública publicada automáticamente con Windows Setup/Portable y Linux AppImage/deb x64, fuentes/configuración FFmpeg y checksums.
+**Why:** petición explícita del usuario de hacer push y sacar una nueva versión con las correcciones y el soporte beta.
+**Where:** [v0.3.0](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.3.0), [CI del tag](https://github.com/CrisKrus/la-previa-music/actions/runs/46642280002), [CI de main](https://github.com/CrisKrus/la-previa-music/actions/runs/46642279729), notas, guía beta y roadmap.
+**Learned:** 97 pruebas y cero vulnerabilidades en ambas plataformas; los descargables reales superaron importación, análisis, exportación sintética e informe sin datos del catálogo. Los ocho assets del manifiesto coinciden con los digests SHA-256 de GitHub. Las descargas de v0.2.0 conservan IDs, tamaños, hashes y fechas de actualización. No equivale a QA visual ni a confirmar el caso del usuario.
+
+## Goal
+
+Hacer push de los cambios y publicar una versión descargable nueva de La Previa.
+
+## Instructions
+
+- Push y publicación autorizados expresamente por el usuario; conservar commits atómicos y versiones existentes.
+- No tocar ni publicar la biblioteca o el catálogo reales. No omitir comprobaciones de seguridad para publicar.
+
+## Discoveries
+
+- La auditoría encontró un aviso crítico nuevo en cross-spawn 7.0.6, dependencia de compilación. Se corrigió a 7.1.2 en un commit independiente antes de publicar, sin actualizar dependencias no relacionadas.
+- Corresponde MINOR v0.3.0 porque los reportes beta son funcionalidad compatible nueva, además de los fixes.
+- El workflow existente publicó correctamente por borrador tras superar ambas plataformas; no hizo falta editar el workflow ni publicar manualmente.
+- Engram no está disponible en esta sesión; este documento conserva el cierre y las evidencias.
+
+## Accomplished
+
+- Commit `94955be`: cross-spawn corregido en los dos lockfiles y prueba de regresión; `npm ci`, check, 97 pruebas, auditoría y smoke local correctos.
+- Commit `de9d466`: versión 0.3.0 y notas de distribución. Push normal de cinco commits desde el estado remoto anterior (incluye las tres correcciones/funciones de la sesión previa), sin reescritura; tag anotado y autoría canónica.
+- Main CI `46642279729` y publicación/tag CI `46642280002` completados correctamente: 97 pruebas por plataforma, auditoría sin vulnerabilidades, privacidad de paquetes y smoke real Windows portable/Linux AppImage con exportación y diagnóstico.
+- Release pública v0.3.0 con nueve assets: cuatro descargables, dos configuraciones de compilación, fuente FFmpeg y firma, más SHA256SUMS.txt. Ocho hashes del manifiesto contrastados con digests GitHub; v0.2.0 intacta.
+- Guías y seguimiento #1/#20/#21 actualizados para distinguir distribución completada de validación humana pendiente. Los issues de reporte siguen abiertos, sin afirmar que el caso original esté resuelto.
+
+## Next Steps
+
+- El usuario Windows debe descargar v0.3.0 y probar su exportación. Si falla, generar el informe técnico antes de cerrar/cambiar biblioteca y compartirlo tras revisarlo.
+- Confirmar la versión/configuración original, revisar visualmente en equipos Windows/Linux y cerrar #20/#21 solo con esa evidencia. #2/#4 siguen abiertos.
+- No queda publicación pendiente; la siguiente tarea funcional del backlog continúa siendo #19.
+
+## Relevant Files
+
+- `package.json`, `package-lock.json`, `pnpm-lock.yaml` — versión 0.3.0 y dependencia de compilación corregida.
+- `test/distribution.test.mjs` — regresión de versión/integridad de cross-spawn.
+- `docs/release-notes.md`, `docs/distribution.md` — novedades y validación nativa ampliada.
+- `docs/beta-reporting.md`, `docs/roadmap.md` — disponibilidad en v0.3.0 y validaciones humanas pendientes.
+- `.build/release-v0.3.0/` — evidencia de auditoría, pruebas, CI y metadatos/checksums; ignorada por Git, sin biblioteca real.

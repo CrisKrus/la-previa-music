@@ -28,4 +28,4 @@ No hay telemetría ni subidas automáticas. Los eventos viven en memoria y se pi
 
 Este MVP no captura fallos anteriores al arranque ni todos los errores del navegador. Los errores API sin código conocido figuran como `UNKNOWN`; describe siempre los pasos y el mensaje revisado. No registra cada acción exitosa ni inspecciona el sistema de archivos del usuario para el informe. No permite diagnosticar retrospectivamente una sesión cerrada.
 
-Seguimiento: [bloqueo Windows #20](https://github.com/CrisKrus/la-previa-music/issues/20), [reportes beta #21](https://github.com/CrisKrus/la-previa-music/issues/21). La implementación local necesita una nueva versión publicada para llegar a los usuarios de los descargables existentes.
+Seguimiento: [bloqueo Windows #20](https://github.com/CrisKrus/la-previa-music/issues/20), [reportes beta #21](https://github.com/CrisKrus/la-previa-music/issues/21). Disponible desde [v0.3.0](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.3.0). Los usuarios de versiones anteriores deben descargar la actualización para disponer del botón y las correcciones.

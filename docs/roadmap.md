@@ -2,7 +2,7 @@
 
 [Índice de documentación](README.md)
 
-Estado del producto tras `v0.2.0`. Las capacidades entregadas y el trabajo futuro se distinguen a continuación; no son fechas ni funcionalidades comprometidas.
+Estado del producto tras `v0.3.0`. Las capacidades entregadas y el trabajo futuro se distinguen a continuación; no son fechas ni funcionalidades comprometidas.
 
 ## Seguimiento y orden de trabajo
 
@@ -16,7 +16,7 @@ Los tres milestones son grupos temáticos, **no versiones ni fechas de entrega**
 
 ## Incidencias de la beta en curso
 
-La petición del 01/12/2026 abre una intervención puntual antes de continuar el backlog: [#20](https://github.com/CrisKrus/la-previa-music/issues/20) (bloqueo Windows y claridad de exportación) y [#21](https://github.com/CrisKrus/la-previa-music/issues/21) (informes técnicos locales y reportes guiados). La corrección e instrumentación se validan localmente; quedan contraste del equipo afectado, validación Windows y distribución en una nueva versión. No se consideran resueltos los issues de validación #2/#4 ni se cambia el orden relativo del backlog anterior.
+La petición del 01/12/2026 abre una intervención puntual antes de continuar el backlog: [#20](https://github.com/CrisKrus/la-previa-music/issues/20) (bloqueo Windows y claridad de exportación) y [#21](https://github.com/CrisKrus/la-previa-music/issues/21) (informes técnicos locales y reportes guiados). Las correcciones y los informes están publicados en [v0.3.0](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.3.0), con pruebas y smoke nativos Windows/Linux. Quedan la revisión visual/manual y el contraste del equipo afectado. No se consideran resueltos los issues de validación #2/#4 ni se cambia el orden relativo del backlog anterior.
 
 ## Siguiente tarea del backlog · Reproducción integrada
 
@@ -31,6 +31,7 @@ Solicitado expresamente el 01/12/2026: escuchar desde biblioteca y listas, con p
 - [x] Fiestas y listas con fecha, listas reutilizables entre fiestas y orden persistente.
 - [x] Sugerencias iniciales por intención, artista y adyacencia, sin verificar géneros implícitamente.
 - [x] Exportación por copia, vista previa, M3U8 y protección contra sobrescrituras.
+- [x] Informes técnicos beta locales revisables, sin telemetría ni datos del catálogo, y bloqueos de exportación con motivos diferenciados.
 - [x] Descargables Windows/Linux x64 y publicación automatizada con pruebas de arranque.
 
 ## 01 · Validación con uso real
