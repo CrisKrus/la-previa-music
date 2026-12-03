@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
-import {mkdtemp,mkdir,copyFile,readFile,rm,symlink,writeFile,rename} from 'node:fs/promises';
+import {mkdtemp,mkdir,copyFile,readFile,rm,symlink,writeFile,rename,lstat,realpath,open} from 'node:fs/promises';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {createApp} from '../app/server.mjs';
 import {insertTrack} from './helpers.mjs';
-import {audioRange} from '../app/playback.mjs';
+import {audioRange,playbackReadFlags} from '../app/playback.mjs';
 async function setup(t){
  const root=await mkdtemp(path.join(os.tmpdir(),'la-previa-audio-')),source=path.join(root,'music');await mkdir(source);
  const bytes=await readFile(new URL('./fixtures/tone.mp3',import.meta.url));await copyFile(new URL('./fixtures/tone.mp3',import.meta.url),path.join(source,'Prueba.mp3'));
  const app=createApp({source,dataDir:path.join(root,'data')});insertTrack(app.db,'test',{path:'Prueba.mp3',size:bytes.length});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${app.server.address().port}`;
  t.after(async()=>{await app.close();await rm(root,{recursive:true,force:true});});
  const api=(endpoint,method='GET',body)=>fetch(base+endpoint,{method,headers:{'X-App-Token':app.token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
- const prepare=async(id='test')=>{const response=await api('/api/playback','POST',{trackId:id});return {response,...await response.json()};};
+ const prepare=async(id='test')=>{const response=await api('/api/playback','POST',{trackId:id});if(response.status!==200&&process.platform==='win32'&&id==='test'){try{const file=path.join(source,'Prueba.mp3'),handle=await open(file,'r'),info=await handle.stat(),named=await lstat(file);await handle.close();t.diagnostic(JSON.stringify({flags:playbackReadFlags(),rootMatches:await realpath(source)===app.playback.root,regular:info.isFile(),devMatches:info.dev===named.dev,inoMatches:info.ino===named.ino,sizeMatches:info.size===bytes.length,resolvedInside:(await realpath(file)).startsWith(app.playback.root)}));}catch{t.diagnostic('Fixture no disponible durante diagnóstico de lectura.');}}return {response,...await response.json()};};
  return {root,source,app,base,bytes,api,prepare};
 }
 test('rangos acotados, sufijos, rangos abiertos y rechazo de números inválidos',()=>{
@@ -82,3 +82,5 @@ test('rechaza directorios y archivos especiales antes de abrirlos, sin bloquear 
  const w=await setup(t);await mkdir(path.join(w.source,'directorio.mp3'));w.app.db.prepare('UPDATE tracks SET path=? WHERE id=?').run('directorio.mp3','test');assert.equal((await w.prepare()).response.status,400);
  if(process.platform!=='win32'){execFileSync('mkfifo',[path.join(w.source,'pipe.mp3')]);w.app.db.prepare('UPDATE tracks SET path=? WHERE id=?').run('pipe.mp3','test');assert.equal((await w.prepare()).response.status,400);}
 });
+
+test('la lectura usa flags POSIX solo donde están soportados',()=>{const flags={O_RDONLY:0,O_NOFOLLOW:4,O_NONBLOCK:8};assert.equal(playbackReadFlags('win32',flags),0);assert.equal(playbackReadFlags('linux',flags),12);assert.equal(playbackReadFlags('darwin',flags),12);});

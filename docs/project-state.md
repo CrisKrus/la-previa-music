@@ -691,3 +691,7 @@ Con las herramientas corregidas se verificaron instalación npm reproducible, lo
 **Why:** un archivo sustituido localmente por un FIFO con extensión MP3 no debe dejar una apertura esperando indefinidamente ni bloquear el cierre del servidor.
 **Where:** `app/playback.mjs` y prueba temporal de directorio/FIFO (la parte FIFO solo en POSIX).
 **Learned:** comprobar isFile después de open no basta para archivos especiales. No se crean enlaces, pipes ni archivos en la biblioteca real; la regresión usa únicamente el workspace temporal.
+
+## Corrección CI — flags de lectura portables
+
+La ejecución `47132298330` pasó Linux, incluido su AppImage y reproducción real, pero Windows rechazó las aperturas de audio en las pruebas HTTP antes de empaquetar. Se restringen O_NOFOLLOW/O_NONBLOCK a POSIX: Node solo documenta un subconjunto de flags disponible en Windows. Se conservan en Windows las comprobaciones lstat/realpath, archivo regular y descriptor, con apertura solo lectura. La regresión inyecta constantes de plataforma; si una apertura de fixture Windows falla, las pruebas aportan únicamente booleanos de contrato (sin rutas ni audio) para distinguir flags, raíz e identidad. No se relajan las aserciones de reproducción.

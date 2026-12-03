@@ -4,6 +4,9 @@ import {lstat,open,realpath} from 'node:fs/promises';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {inside} from './path-safety.mjs';
 
+// Windows only supports a subset of the POSIX open flags.
+export const playbackReadFlags=(platform=process.platform,flags=constants)=>flags.O_RDONLY|(platform==='win32'?0:(flags.O_NOFOLLOW||0)|(flags.O_NONBLOCK||0));
+
 export class PlaybackError extends Error {
  constructor(message,status=400,code='PLAYBACK_UNAVAILABLE'){super(message);this.status=status;this.code=code;}
 }
@@ -40,7 +43,7 @@ export class Playback {
    let part=this.root;
    for(const name of path.relative(this.root,candidate).split(path.sep)){part=path.join(part,name);const info=await lstat(part);if(info.isSymbolicLink()||(part===candidate&&!info.isFile()))throw new Error('not a regular file');}
    const resolved=await realpath(candidate);if(!inside(this.root,resolved))throw new Error('outside');
-   handle=await open(candidate,constants.O_RDONLY|(constants.O_NOFOLLOW||0)|(constants.O_NONBLOCK||0));
+   handle=await open(candidate,playbackReadFlags());
    const info=await handle.stat(),after=await lstat(candidate),resolvedAfter=await realpath(candidate);
    if(!info.isFile()||after.isSymbolicLink()||info.dev!==after.dev||info.ino!==after.ino||resolvedAfter!==resolved||!inside(this.root,resolvedAfter)||info.size<1||info.size!==track.size)throw new Error('changed');
    return {handle,size:info.size};
