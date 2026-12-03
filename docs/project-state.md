@@ -654,3 +654,10 @@ Hacer push de los cambios y publicar una versión descargable nueva de La Previa
 **Learned:** el bloqueo de autoplay conserva el audio preparado para reanudar con un gesto sin repetir la petición. Detener descarga el elemento y revoca el backend; no se convierte escuchar en una decisión de clasificación. El fixture existente dura solo 0,15 segundos: se añade otro tono sintético de cinco segundos para comprobar progreso/búsqueda reales, sin usar la música del usuario.
 
 La revisión interactiva de Chrome en macOS, mediante CUA nativo (el host de pestañas no estaba disponible), comprobó con biblioteca temporal sintética: escucha individual, pausa, búsqueda con teclado, navegación entre vistas conservando estado, inicio de lista, siguiente, reordenación sin reiniciar y retirada de la canción activa con parada inmediata. Inspección visual del panel de escritorio correcta; se cerró la pestaña de prueba. No prueba salida física ni experiencia nativa de Windows/Linux. Check y 122 pruebas correctos antes del commit de interfaz.
+
+## Decisión — validar el decodificador y controles reales antes de publicar
+
+**What:** el smoke de los descargables usa dos MP3 sintéticos de cinco segundos, entra en una lista y verifica desde el renderer real el progreso del audio, pausa, búsqueda, navegación, anterior/siguiente, avance al final y parada/cierre. Se mantiene la exportación sintética y diagnóstico seguro.
+**Why:** un GET de bytes correcto o un mock de audio no demuestran que Chromium/Electron decodifique ni que los controles y la cola funcionen en cada sistema.
+**Where:** `desktop/playback-smoke.mjs`, integración de `desktop/main.mjs`, runner y verificador de paquetes, regresión de distribución y guía de CI.
+**Learned:** se silencia la ventana de pruebas, no se deshabilitan sandbox, CSP ni políticas de autoplay; `executeJavaScript(..., true)` aporta el gesto de usuario de la prueba de integración. El smoke local de Electron macOS arm64 superó todas las comprobaciones; 123 pruebas y check correctos. No certifica la salida física ni sustituye escucha humana Windows/Linux.

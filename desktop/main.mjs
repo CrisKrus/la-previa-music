@@ -5,6 +5,7 @@ import {access,mkdir,realpath,writeFile} from 'node:fs/promises';
 import {createApp} from '../app/server.mjs';
 import {scanLibrary} from '../app/scanner.mjs';
 import {analyzeAudio} from '../app/audio-analysis.mjs';
+import {verifyPlayback} from './playback-smoke.mjs';
 import {catalogDirectory,readSettings,saveSettings,trustedFrame,supportIssueUrl} from './settings.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const smoke=process.argv.includes('--smoke-test');
@@ -49,10 +50,10 @@ async function reportSmoke(){
  const result=await scanLibrary({db:runtime.api.db,source:runtime.source});
  await analyzeAudio(path.join(runtime.source,'Prueba.mp3'),4);
  const response=await fetch(runtime.url+'/api/state',{headers:{'X-App-Token':runtime.api.token}});const data=await response.json();
- if(!response.ok||result.errors||data.stats.total!==1)throw new Error('El paquete no ha podido importar el audio de prueba.');
+ if(!response.ok||result.errors||data.stats.total!==2)throw new Error('El paquete no ha podido importar el audio de prueba.');
  const destination=path.join(process.env.LA_PREVIA_SMOKE_ROOT,'export');await mkdir(destination);
  const list=runtime.api.catalog.savePlaylist({name:'Prueba de exportación',date:'2026-12-01'});
- const track=runtime.api.catalog.allTracks()[0];runtime.api.catalog.addToPlaylist(list.id,[track.id]);
+ const tracks=runtime.api.catalog.allTracks(),track=tracks[0];runtime.api.catalog.addToPlaylist(list.id,[track.id]);
  const request=async(endpoint,body)=>{const response=await fetch(runtime.url+endpoint,{method:body?'POST':'GET',headers:{'X-App-Token':runtime.api.token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const value=await response.json();if(!response.ok)throw new Error('Fallo en '+endpoint);return value;};
  const {plan}=await request('/api/export/preview',{scope:'playlist',id:list.id,destination});
  if(!plan.canExport)throw new Error('El paquete bloquea la exportación sintética.');
@@ -60,7 +61,9 @@ async function reportSmoke(){
  const job=runtime.api.exporter.job;if(job.errors.length||job.copied!==1)throw new Error('La copia sintética ha fallado.');
  const diagnostics=await request('/api/diagnostics'),serialized=JSON.stringify(diagnostics);
  if(!diagnostics.events.some(e=>e.type==='export_finished')||[runtime.source,destination,track.id,track.path,list.name,runtime.api.token].some(value=>serialized.includes(value)))throw new Error('El informe de diagnóstico no es válido o contiene datos privados.');
- const report={ok:true,platform:process.platform,arch:process.arch,electron:process.versions.electron,node:process.versions.node,tracks:data.stats.total,exported:job.copied,diagnostics:true,source:runtime.source,loadedURL:win.webContents.getURL()};
+ runtime.api.catalog.addToPlaylist(list.id,[tracks[1].id]);
+ const playback=await verifyPlayback(win,{url:runtime.url,playlistId:list.id,titles:tracks.map(t=>t.title)});
+ const report={ok:true,playback,platform:process.platform,arch:process.arch,electron:process.versions.electron,node:process.versions.node,tracks:data.stats.total,exported:job.copied,diagnostics:true,source:runtime.source,loadedURL:win.webContents.getURL()};
  await writeFile(path.join(process.env.LA_PREVIA_SMOKE_ROOT,'report.json'),JSON.stringify(report,null,2));
  await stopRuntime();app.exit(0);
 }

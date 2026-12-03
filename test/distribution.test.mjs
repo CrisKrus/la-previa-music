@@ -32,3 +32,8 @@ test('los lockfiles fijan cross-spawn corregido sin la versión vulnerable de co
  const npm=JSON.parse(await load('package-lock.json')),dependency=npm.packages['node_modules/cross-spawn'],pnpm=await load('pnpm-lock.yaml');
  assert.equal(dependency.version,'7.1.2');assert.ok(pnpm.includes('cross-spawn@'+dependency.version));assert.ok(pnpm.includes(dependency.integrity));assert.ok(!pnpm.includes('cross-spawn@7.0.6'));assert.ok(!pnpm.includes('cross-spawn: 7.0.6'));
 });
+
+
+test('la prueba nativa exige decodificar MP3 y probar controles reales del renderer',async()=>{
+ const main=await load('desktop/main.mjs'),runner=await load('scripts/smoke-desktop.mjs'),smoke=await load('desktop/playback-smoke.mjs');assert.match(main,/await verifyPlayback/);assert.match(runner,/test\/fixtures\/playback.mp3/);assert.match(runner,/report.playback/);assert.match(smoke,/executeJavaScript/);assert.match(smoke,/audio.currentTime>0.08/);assert.match(smoke,/audio.readyState>=2/);assert.match(smoke,/audio.seeking/);assert.match(smoke,/player-next/);assert.match(smoke,/player-previous/);assert.match(smoke,/player-stop/);assert.ok(!smoke.includes('autoplay-policy'));assert.ok(!smoke.includes('no-sandbox'));
+});
