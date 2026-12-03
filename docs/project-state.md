@@ -670,3 +670,10 @@ La revisión interactiva de Chrome en macOS, mediante CUA nativo (el host de pes
 **Learned:** pnpm 11 ya no lee `pnpm.overrides` de package.json; requiere configuración de workspace. Se escoge tar 8.0.2, corregido según la auditoría y con antigüedad suficiente, en lugar de la publicación reciente 8.1.0: se elimina la excepción de minimumReleaseAge que pnpm import proponía, manteniendo la política de suministro. La importación alinea también deduplicaciones de tipos/semver con el lock npm, sin nuevas versiones ajenas al grafo fijado.
 
 Con las herramientas corregidas se verificaron instalación npm reproducible, lock pnpm congelado sin excepciones de antigüedad, auditoría con cero vulnerabilidades, 124 pruebas y empaquetado local macOS arm64. El paquete ASAR no contiene música/catálogos ni docs de sesión y sí contiene reproductor/backend/helper; su ejecutable real superó decodificación, controles y cola además de exportación/diagnóstico. Se conserva Electron 45.5.0 y electron-builder 26.18.0.
+
+## Decisión — publicar v0.4.0 con reproducción integrada
+
+**What:** nueva versión menor 0.4.0, con commit de versión independiente y publicación por tag SemVer mediante el workflow Windows/Linux existente.
+**Why:** el usuario pide implementar y desplegar #19; es una nueva función compatible, sin migración del catálogo ni sobrescritura de versiones anteriores.
+**Where:** versiones raíz de `package.json`/`package-lock.json`, notas, documentación de distribución/roadmap y GitHub Releases. El lock pnpm no contiene la versión del paquete raíz.
+**Learned:** se publicará solo después de comprobar ambos descargables reales con el smoke ampliado. La prueba interactiva local es macOS/Chrome, no una escucha física Windows/Linux; esa parte de #19 y #2/#5 seguirá explícita como validación humana pendiente. La licencia sigue UNLICENSED: no se mezcla esa decisión jurídica todavía abierta con esta implementación.

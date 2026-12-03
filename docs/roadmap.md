@@ -18,11 +18,11 @@ Los tres milestones son grupos temáticos, **no versiones ni fechas de entrega**
 
 La petición del 01/12/2026 abre una intervención puntual antes de continuar el backlog: [#20](https://github.com/CrisKrus/la-previa-music/issues/20) (bloqueo Windows y claridad de exportación) y [#21](https://github.com/CrisKrus/la-previa-music/issues/21) (informes técnicos locales y reportes guiados). Las correcciones y los informes están publicados en [v0.3.0](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.3.0), con pruebas y smoke nativos Windows/Linux. Quedan la revisión visual/manual y el contraste del equipo afectado. No se consideran resueltos los issues de validación #2/#4 ni se cambia el orden relativo del backlog anterior.
 
-## Siguiente tarea del backlog · Reproducción integrada
+## Reproducción integrada · Implementada, pendiente de distribución y QA
 
-- [ ] **P1 · Siguiente a implementar** · [#19](https://github.com/CrisKrus/la-previa-music/issues/19) — Reproducir canciones dentro de la aplicación con un reproductor integrado.
+- [ ] **P1 · Pendiente de publicación/QA** · [#19](https://github.com/CrisKrus/la-previa-music/issues/19) — Reproducir canciones dentro de la aplicación con un reproductor integrado.
 
-Solicitado expresamente el 01/12/2026: escuchar desde biblioteca y listas, con play/pausa, parada, búsqueda, volumen y navegación por el orden de la lista, manteniendo acceso local seguro y originales intactos. Pertenece al hito 02, pero se aborda **antes de las validaciones y mejoras pendientes**, sin bloqueos previos. Es una tarea de implementación pendiente, no una funcionalidad ya disponible.
+Solicitado expresamente el 01/12/2026: escuchar desde biblioteca y listas, con play/pausa, parada, búsqueda, volumen y navegación por el orden de la lista, manteniendo acceso local seguro y originales intactos. Pertenece al hito 02, pero se aborda **antes de las validaciones y mejoras pendientes**, sin bloqueos previos. El MVP está implementado localmente y supera pruebas automatizadas y una revisión interactiva en macOS; falta completar la publicación y contrastar audio/uso en equipos Windows/Linux. No se da por cerrada esa validación por preparar el código.
 
 ## Entregado
 
