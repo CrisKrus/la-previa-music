@@ -29,6 +29,7 @@
   "homepage": "https://github.com/CrisKrus/la-previa-music",
   "license": "UNLICENSED",
   "overrides": {
-    "minimatch@>=7.0.0 <11.0.1": "11.0.1"
+    "minimatch@>=7.0.0 <11.0.10": "11.0.10",
+    "tar@<8.0.2": "8.0.2"
   }
 }

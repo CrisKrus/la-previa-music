@@ -37,3 +37,10 @@ test('los lockfiles fijan cross-spawn corregido sin la versión vulnerable de co
 test('la prueba nativa exige decodificar MP3 y probar controles reales del renderer',async()=>{
  const main=await load('desktop/main.mjs'),runner=await load('scripts/smoke-desktop.mjs'),smoke=await load('desktop/playback-smoke.mjs');assert.match(main,/await verifyPlayback/);assert.match(runner,/test\/fixtures\/playback.mp3/);assert.match(runner,/report.playback/);assert.match(smoke,/executeJavaScript/);assert.match(smoke,/audio.currentTime>0.08/);assert.match(smoke,/audio.readyState>=2/);assert.match(smoke,/audio.seeking/);assert.match(smoke,/player-next/);assert.match(smoke,/player-previous/);assert.match(smoke,/player-stop/);assert.ok(!smoke.includes('autoplay-policy'));assert.ok(!smoke.includes('no-sandbox'));
 });
+
+test('npm y pnpm fijan las herramientas de empaquetado corregidas sin relajar políticas de suministro',async()=>{
+ const pkg=JSON.parse(await load('package.json')),lock=JSON.parse(await load('package-lock.json')),pnpm=await load('pnpm-lock.yaml'),settings=await load('pnpm-workspace.yaml');
+ for(const [name,version] of [['minimatch','11.0.10'],['tar','8.0.2']]){const entries=Object.entries(lock.packages).filter(([location,entry])=>location.endsWith('/'+name)&&(name!=='minimatch'||Number(entry.version.split('.')[0])>=7));assert.ok(entries.length);for(const [,entry] of entries){assert.equal(entry.version,version);assert.ok(entry.integrity.startsWith('sha512-'));assert.ok(pnpm.includes(entry.integrity));}assert.ok(pnpm.includes(name+'@'+version+':'));}
+ assert.equal(pkg.overrides['minimatch@>=7.0.0 <11.0.10'],'11.0.10');assert.equal(pkg.overrides['tar@<8.0.2'],'8.0.2');assert.match(settings,/'minimatch@>=7.0.0 <11.0.10': 11.0.10/);assert.match(settings,/'tar@<8.0.2': 8.0.2/);assert.ok(!settings.includes('minimumReleaseAgeExclude'));assert.ok(!pkg.pnpm);
+ assert.ok(!pnpm.includes('tar@7.'));assert.ok(!pnpm.includes('minimatch@10.'));assert.ok(!pnpm.includes('minimatch@9.'));
+});

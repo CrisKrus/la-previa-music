@@ -661,3 +661,12 @@ La revisión interactiva de Chrome en macOS, mediante CUA nativo (el host de pes
 **Why:** un GET de bytes correcto o un mock de audio no demuestran que Chromium/Electron decodifique ni que los controles y la cola funcionen en cada sistema.
 **Where:** `desktop/playback-smoke.mjs`, integración de `desktop/main.mjs`, runner y verificador de paquetes, regresión de distribución y guía de CI.
 **Learned:** se silencia la ventana de pruebas, no se deshabilitan sandbox, CSP ni políticas de autoplay; `executeJavaScript(..., true)` aporta el gesto de usuario de la prueba de integración. El smoke local de Electron macOS arm64 superó todas las comprobaciones; 123 pruebas y check correctos. No certifica la salida física ni sustituye escucha humana Windows/Linux.
+
+## Corrección — auditoría de herramientas antes de v0.4.0
+
+**What:** fijadas `minimatch` 11.0.10 y `tar` 8.0.2 para las dependencias de empaquetado, con integridades en npm/pnpm y regresión de configuración. No se actualizan las dependencias directas de Electron/builder ni se añaden dependencias de producción.
+**Why:** la auditoría previa a publicar detectó avisos nuevos de severidad alta en minimatch 11.0.1 y tar 7.5.24. No se ignora la auditoría ni se publican herramientas conocidas como vulnerables.
+**Where:** `package.json`, lockfiles, `pnpm-workspace.yaml`, pruebas de distribución.
+**Learned:** pnpm 11 ya no lee `pnpm.overrides` de package.json; requiere configuración de workspace. Se escoge tar 8.0.2, corregido según la auditoría y con antigüedad suficiente, en lugar de la publicación reciente 8.1.0: se elimina la excepción de minimumReleaseAge que pnpm import proponía, manteniendo la política de suministro. La importación alinea también deduplicaciones de tipos/semver con el lock npm, sin nuevas versiones ajenas al grafo fijado.
+
+Con las herramientas corregidas se verificaron instalación npm reproducible, lock pnpm congelado sin excepciones de antigüedad, auditoría con cero vulnerabilidades, 124 pruebas y empaquetado local macOS arm64. El paquete ASAR no contiene música/catálogos ni docs de sesión y sí contiene reproductor/backend/helper; su ejecutable real superó decodificación, controles y cola además de exportación/diagnóstico. Se conserva Electron 45.5.0 y electron-builder 26.18.0.

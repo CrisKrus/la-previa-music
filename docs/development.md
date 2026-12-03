@@ -58,3 +58,7 @@ npm test
 Las pruebas usan directorios temporales y un tono MP3 sintético en `test/fixtures/`; **no utilizan ni modifican tu biblioteca**. Cubren clasificación, aprendizaje, undo, fechas, escaneo real con ffprobe, persistencia, API, seguridad local y exportaciones reales de prueba. Los tests de interfaz verifican el HTML generado en un entorno aislado; no sustituyen una comprobación visual en navegador.
 
 Los cambios se registran mediante [commits atómicos e identidad canónica](repository-maintenance.md); consulta también las instrucciones de [AGENTS.md](../AGENTS.md).
+
+### Lockfiles y herramientas de empaquetado
+
+CI utiliza `npm ci`; conserva también `pnpm-lock.yaml` cuando cambies dependencias. Los overrides de seguridad se fijan en `package.json` para npm y en `pnpm-workspace.yaml` para pnpm (pnpm 11 no lee `pnpm.overrides` de package.json). No añadas exclusiones de antigüedad de paquetes ni omitas auditorías para forzar una publicación. Comprueba ambos grafos y el empaquetado real cuando cambie una herramienta de compilación.
