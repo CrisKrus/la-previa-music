@@ -11,15 +11,18 @@ import { scanLibrary } from './scanner.mjs';
 import { Exporter } from './exporter.mjs';
 import { inside } from './path-safety.mjs';
 import { Diagnostics, APP_VERSION, diagnosticOperation } from './diagnostics.mjs';
+import { Playback } from './playback.mjs';
 import { directoryShortcuts } from './runtime.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.join(root,'src')),dataDir=path.resolve(process.env.DATA_DIR || path.join(root,'data'))}={}) {
+  const sourceRoot=realpathSync(source);
   const db=openDatabase(path.join(dataDir,'library.sqlite'));
   const storedSource=db.prepare("SELECT value FROM settings WHERE key='source_root'").get()?.value;
   try {
     if(storedSource && storedSource!==realpathSync(source)) throw new Error('La base de datos pertenece a otra fuente. Usa DATA_DIR para crear un catálogo distinto.');
   } catch(e) {db.close();throw e;}
   const diagnostics=new Diagnostics(),catalog=new Catalog(db), exporter=new Exporter(catalog,source,{diagnostics});
+  const playback=new Playback(catalog,source,sourceRoot);
   const token=randomBytes(32).toString('hex'); let scan={running:false}; let scanPromise=null;
   const send=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
   async function body(req) {
@@ -29,16 +32,24 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
   }
   const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');
-    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     const address=server.address(); const hosts=new Set([`127.0.0.1:${address?.port}`,`localhost:${address?.port}`]);
     if(!hosts.has(req.headers.host)) return send(res,403,{error:'Host no permitido.'});
     const url=new URL(req.url,'http://127.0.0.1');
     try {
+      if(url.pathname.startsWith('/audio/')) {
+        if(req.headers.origin && ![`http://127.0.0.1:${address.port}`,`http://localhost:${address.port}`].includes(req.headers.origin) || ['cross-site','same-site'].includes(req.headers['sec-fetch-site']))return send(res,403,{error:'Origen no permitido.'});
+        const audio=url.pathname.match(/^\/audio\/([a-f0-9]{64})$/);
+        if(!audio)return send(res,404,{error:'Audio no encontrado.'});
+        await playback.serve(req,res,audio[1]);return;
+      }
       if(url.pathname.startsWith('/api/')) {
         const supplied=Buffer.from(String(req.headers['x-app-token']||''));const expected=Buffer.from(token);
         if(supplied.length!==expected.length || !timingSafeEqual(supplied,expected)) return send(res,403,{error:'Recarga la aplicación para continuar.'});
         if(req.headers.origin && ![`http://127.0.0.1:${address.port}`,`http://localhost:${address.port}`].includes(req.headers.origin)) return send(res,403,{error:'Origen no permitido.'});
         const p=url.pathname, method=req.method;
+        if(method==='POST' && p==='/api/playback'){const input=await body(req);return send(res,200,await playback.prepare(input.trackId));}
+        if(method==='DELETE' && p==='/api/playback'){playback.revoke();return send(res,200,{stopped:true});}
         if(method==='GET' && p==='/api/state') return send(res,200,{version:APP_VERSION,stats:catalog.stats(),constants:catalog.constants(),events:catalog.events(),playlists:catalog.playlists(),scan,exportJob:exporter.job,source,learnedRules:catalog.learnedRules().length});
         if(method==='GET' && p==='/api/diagnostics') return send(res,200,diagnostics.report());
         if(method==='GET' && p==='/api/tracks') return send(res,200,catalog.listTracks(Object.fromEntries(url.searchParams)));
@@ -99,9 +110,9 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
       let content=await readFile(path.join(root,'web',selected[0]),'utf8');
       if(selected[0]==='index.html') content=content.replace('__APP_TOKEN__',token);
       res.writeHead(200,{'Content-Type':selected[1],'Cache-Control':'no-store'});res.end(req.method==='HEAD'?'':content);
-    } catch(e) {diagnostics.record('api_error',{operation:diagnosticOperation(url.pathname),code:e.code});send(res,e.code==='ENOENT'?404:400,{error:e.code==='EACCES'?'No tienes permiso para acceder a ese directorio.':e.message});}
+    } catch(e) {diagnostics.record('api_error',{operation:diagnosticOperation(url.pathname),code:e.code});if(res.headersSent){res.destroy();return;}send(res,e.status||(e.code==='ENOENT'?404:400),{error:e.code==='EACCES'?'No tienes permiso para acceder a ese directorio.':e.message});}
   });
-  return {server,db,catalog,exporter,diagnostics,token,jobs:()=>({scan,exportJob:exporter.job}),close:async()=>{await scanPromise;await exporter.pending;await new Promise(r=>server.close(r));db.close();}};
+  return {server,db,catalog,exporter,diagnostics,playback,token,jobs:()=>({scan,exportJob:exporter.job}),close:async()=>{playback.close();await scanPromise;await exporter.pending;await new Promise(r=>server.close(r));db.close();}};
 }
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const app=createApp();const port=Number(process.env.PORT||4317);

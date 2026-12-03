@@ -638,3 +638,10 @@ Hacer push de los cambios y publicar una versión descargable nueva de La Previa
 - `docs/release-notes.md`, `docs/distribution.md` — novedades y validación nativa ampliada.
 - `docs/beta-reporting.md`, `docs/roadmap.md` — disponibilidad en v0.3.0 y validaciones humanas pendientes.
 - `.build/release-v0.3.0/` — evidencia de auditoría, pruebas, CI y metadatos/checksums; ignorada por Git, sin biblioteca real.
+
+## Decisión — acceso local de audio para #19 (2026-12-03)
+
+**What:** streaming MP3 con GET/HEAD y rangos simples, autorizado mediante una capacidad aleatoria limitada a una sola canción, emitida por POST autenticado y revocable al parar/cambiar/cerrar. La capacidad dura como máximo ocho horas; el token general de la API nunca va en la URL de audio.
+**Why:** HTMLAudioElement necesita cargar/buscar audio sin exponer acceso arbitrario al disco ni descargar todo el tema como Blob en memoria.
+**Where:** `app/playback.mjs`, rutas de `app/server.mjs`, pruebas de reproducción HTTP.
+**Learned:** se valida fuente canónica estable, pertenencia al catálogo, MP3, tamaño, ausencia de enlaces simbólicos y descriptor de solo lectura; los streams se cierran al revocar o terminar. No se toca la música, clasificación ni historial. El renderer conserva sandbox y Node desactivado; no se amplía IPC. Engram no está disponible y esta documentación conserva las decisiones.

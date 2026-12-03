@@ -10,7 +10,7 @@ El código vive en `app/`, `web/` y `desktop/`. `src/` es exclusivamente música
 
 ## Acceso local
 
-Solo se escucha en `127.0.0.1`: puerto 4317 configurable en modo web y puerto aleatorio en escritorio. Se validan Host/Origin y un token por ejecución para la API, con CSP y rutas estáticas limitadas. No se sirve la música por HTTP ni se publica un servicio en la red. La interfaz no carga fuentes, scripts o imágenes externos; la clasificación no envía audio ni metadatos a servicios externos.
+Solo se escucha en `127.0.0.1`: puerto 4317 configurable en modo web y puerto aleatorio en escritorio. Se validan Host/Origin y un token por ejecución para la API, con CSP y rutas estáticas limitadas. No se publica un servicio en la red. El acceso de reproducción usa una capacidad aleatoria limitada a una canción y a la sesión local, sin rutas arbitrarias ni token general en la URL. La interfaz no carga fuentes, scripts o imágenes externos; la clasificación no envía audio ni metadatos a servicios externos.
 
 ## Escritorio
 
