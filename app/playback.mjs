@@ -38,9 +38,9 @@ export class Playback {
    const candidate=path.resolve(this.root,track.path);
    if(candidate===this.root||!inside(this.root,candidate))throw new Error('outside');
    let part=this.root;
-   for(const name of path.relative(this.root,candidate).split(path.sep)){part=path.join(part,name);if((await lstat(part)).isSymbolicLink())throw new Error('symlink');}
+   for(const name of path.relative(this.root,candidate).split(path.sep)){part=path.join(part,name);const info=await lstat(part);if(info.isSymbolicLink()||(part===candidate&&!info.isFile()))throw new Error('not a regular file');}
    const resolved=await realpath(candidate);if(!inside(this.root,resolved))throw new Error('outside');
-   handle=await open(candidate,constants.O_RDONLY|(constants.O_NOFOLLOW||0));
+   handle=await open(candidate,constants.O_RDONLY|(constants.O_NOFOLLOW||0)|(constants.O_NONBLOCK||0));
    const info=await handle.stat(),after=await lstat(candidate),resolvedAfter=await realpath(candidate);
    if(!info.isFile()||after.isSymbolicLink()||info.dev!==after.dev||info.ino!==after.ino||resolvedAfter!==resolved||!inside(this.root,resolvedAfter)||info.size<1||info.size!==track.size)throw new Error('changed');
    return {handle,size:info.size};

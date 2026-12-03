@@ -684,3 +684,10 @@ Con las herramientas corregidas se verificaron instalación npm reproducible, lo
 **Why:** la revisión detectó que un GET lento del botón de lista podía terminar después de otra elección y pisar la intención más reciente del usuario.
 **Where:** `web/player.js`, acción `play-list` y regresiones de carga concurrente/lista vacía.
 **Learned:** la protección contra respuestas antiguas debe incluir la petición previa de la lista, no solo la emisión de la dirección de audio. No se toca el backend ni el catálogo.
+
+## Corrección — rechazar archivos especiales antes de abrir audio
+
+**What:** se comprueba que la entrada de audio sea un archivo regular antes de abrirla y se añade O_NONBLOCK cuando está disponible, además de O_RDONLY/O_NOFOLLOW.
+**Why:** un archivo sustituido localmente por un FIFO con extensión MP3 no debe dejar una apertura esperando indefinidamente ni bloquear el cierre del servidor.
+**Where:** `app/playback.mjs` y prueba temporal de directorio/FIFO (la parte FIFO solo en POSIX).
+**Learned:** comprobar isFile después de open no basta para archivos especiales. No se crean enlaces, pipes ni archivos en la biblioteca real; la regresión usa únicamente el workspace temporal.

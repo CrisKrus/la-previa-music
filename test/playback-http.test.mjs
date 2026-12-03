@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {mkdtemp,mkdir,copyFile,readFile,rm,symlink,writeFile,rename} from 'node:fs/promises';
 import os from 'node:os';
@@ -75,4 +76,9 @@ test('si cambia el directorio fuente no se sirve una biblioteca distinta con la 
  const w=await setup(t),{url}=await w.prepare();await rename(w.source,w.source+'-anterior');await mkdir(path.join(w.root,'other'));await writeFile(path.join(w.root,'other','Prueba.mp3'),w.bytes);
  try{await symlink(path.join(w.root,'other'),w.source,'junction');}catch(e){if(e.code==='EPERM')return;throw e;}
  assert.equal((await fetch(w.base+url)).status,400);
+});
+
+test('rechaza directorios y archivos especiales antes de abrirlos, sin bloquear en un FIFO',async t=>{
+ const w=await setup(t);await mkdir(path.join(w.source,'directorio.mp3'));w.app.db.prepare('UPDATE tracks SET path=? WHERE id=?').run('directorio.mp3','test');assert.equal((await w.prepare()).response.status,400);
+ if(process.platform!=='win32'){execFileSync('mkfifo',[path.join(w.source,'pipe.mp3')]);w.app.db.prepare('UPDATE tracks SET path=? WHERE id=?').run('pipe.mp3','test');assert.equal((await w.prepare()).response.status,400);}
 });
