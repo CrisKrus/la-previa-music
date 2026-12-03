@@ -23,8 +23,8 @@ async function harness(options={}){
   return {ok:true,json:async()=>({event:state.events.find(e=>e.id===attach[1])})};
  }
  return {ok:true,json:async()=>url==='/api/playback'?{url:'/audio/'+'a'.repeat(64),track}:url==='/api/diagnostics'?{schemaVersion:1,app:{version:'0.2.0'},environment:{platform:'win32',arch:'x64'},events:[]}:url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url==='/api/history'?{history:[]}:url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
- const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout','Player',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,showDiagnostics,downloadDiagnostics,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction,player};');
- const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{},Player);return {app,nodes,get,location,state,requests,downloads};
+ const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout','Player',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,showDiagnostics,downloadDiagnostics,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction,player,updatePlayer};');
+ const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{},Player);return {app,nodes,get,location,state,requests,downloads,document};
 }
 test('renderiza biblioteca realista con estados y escapa metadatos',async()=>{
  const h=await harness();const html=h.get('#main').innerHTML;assert.match(html,/Tu biblioteca/);assert.match(html,/2[.,]?535/);assert.match(html,/Propuesta/);assert.match(html,/Clasificación inicial guardada/);assert.match(html,/data-filter="tag"/);assert.match(html,/function-chip/);assert.match(html,/Comodín/);assert.match(html,/&lt;script&gt;alert/);assert.ok(!html.includes('<script>alert'));assert.ok(!html.includes('undefined'));assert.ok(!html.includes('NaN'));
@@ -136,3 +136,5 @@ test('escuchar en biblioteca y listas usa el reproductor persistente y contexto 
 test('la página incluye controles de audio persistentes, etiquetados y sin autoplay',async()=>{
  const html=await readFile(new URL('../web/index.html',import.meta.url),'utf8');assert.ok(html.indexOf('id="audio-player"')>html.indexOf('</main>'));assert.match(html,/aria-label="Posición de reproducción"/);assert.match(html,/id="player-volume"/);assert.match(html,/Cerrar reproductor y detener audio/);assert.match(html,/aria-live="polite"/);assert.ok(!html.includes('autoplay'));
 });
+
+test('la posición sigue el audio aunque el control conserve el foco tras buscar',async()=>{const h=await harness(),seek=h.get('#player-seek');h.document.activeElement=seek;seek.value='3';h.app.updatePlayer({...h.app.player.view,hasSelection:true,status:'playing',duration:45,currentTime:12});assert.equal(seek.value,'12');assert.equal(seek.disabled,false);});

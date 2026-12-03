@@ -51,7 +51,7 @@ function updatePlayer(view){
  const toggle=$('#player-toggle');toggle.disabled=!view.hasSelection||view.status==='loading';toggle.textContent=view.status==='playing'?'Pausar':view.status==='error'?'Reintentar':'Reproducir';
  $('#player-stop').disabled=!view.hasSelection||view.status==='stopped';$('#player-previous').disabled=!view.previous;$('#player-next').disabled=!view.next;
  const seek=$('#player-seek');seek.max=String(view.duration);seek.disabled=!view.duration||['loading','error','stopped'].includes(view.status);
- if(document.activeElement!==seek)seek.value=String(view.currentTime);
+ seek.value=String(view.currentTime);
  seek.setAttribute('aria-valuetext',`${fileDuration(view.currentTime)} de ${fileDuration(view.duration)}`);
  $('#player-position').textContent=fileDuration(view.currentTime);$('#player-duration').textContent=fileDuration(view.duration);
  if(document.activeElement!==$('#player-volume'))$('#player-volume').value=String(view.volume);
