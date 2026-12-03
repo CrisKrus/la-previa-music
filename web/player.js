@@ -26,6 +26,7 @@ export class Player {
    try{
     const playlist=playlistId?(await this.request('/api/playlists/'+encodeURIComponent(playlistId))).playlist:null;
     if(generation!==this.generation)return;
+    if(playlist&&trackId===null){trackId=playlist.tracks.find(t=>!t.missing&&!t.error)?.id;if(!trackId)throw new Error('Esta lista no tiene canciones disponibles.');this.requested={trackId,playlistId};}
     if(playlist&&!playlist.tracks.some(t=>t.id===trackId))throw new Error('La canción ya no está en esta lista. Elige otra para continuar.');
     const prepared=await this.request('/api/playback',{method:'POST',body:{trackId}});
     if(generation!==this.generation)return;

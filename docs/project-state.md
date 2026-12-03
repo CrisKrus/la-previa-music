@@ -677,3 +677,10 @@ Con las herramientas corregidas se verificaron instalación npm reproducible, lo
 **Why:** el usuario pide implementar y desplegar #19; es una nueva función compatible, sin migración del catálogo ni sobrescritura de versiones anteriores.
 **Where:** versiones raíz de `package.json`/`package-lock.json`, notas, documentación de distribución/roadmap y GitHub Releases. El lock pnpm no contiene la versión del paquete raíz.
 **Learned:** se publicará solo después de comprobar ambos descargables reales con el smoke ampliado. La prueba interactiva local es macOS/Chrome, no una escucha física Windows/Linux; esa parte de #19 y #2/#5 seguirá explícita como validación humana pendiente. La licencia sigue UNLICENSED: no se mezcla esa decisión jurídica todavía abierta con esta implementación.
+
+## Corrección — intención del botón Escuchar lista
+
+**What:** el inicio de lista reserva su generación dentro del controlador antes de obtener las canciones, igual que la escucha individual; el primer tema disponible se elige dentro de esa operación serializada.
+**Why:** la revisión detectó que un GET lento del botón de lista podía terminar después de otra elección y pisar la intención más reciente del usuario.
+**Where:** `web/player.js`, acción `play-list` y regresiones de carga concurrente/lista vacía.
+**Learned:** la protección contra respuestas antiguas debe incluir la petición previa de la lista, no solo la emisión de la dirección de audio. No se toca el backend ni el catálogo.

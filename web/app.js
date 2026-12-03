@@ -213,7 +213,7 @@ async function handleAction(action,b){
  const id=b.dataset.id;
  switch(action){
  case 'play-track':await player.playTrack(id,b.dataset.playlistId||null);break;
- case 'play-list':{const {playlist}=await api('/api/playlists/'+id);const first=playlist.tracks.find(t=>!t.missing&&!t.error);if(first)await player.playTrack(first.id,id);break;}
+ case 'play-list':await player.playTrack(null,id);break;
  case 'diagnostics':await showDiagnostics(b.dataset.returnExport==='true');break;
  case 'back-export-preview':showExportPreview(exportContext.plan);break;
  case 'download-diagnostics':downloadDiagnostics();break;

@@ -70,3 +70,11 @@ test('parar mientras llega la lista evita un avance tardío',async()=>{
 });
 
 test('buscar hasta el final estando en pausa no inicia la siguiente canción',async()=>{const w=setup();await w.player.playTrack('a','list');await w.player.toggle();w.player.seek(120);w.audio.end();await tick();await w.player.pending;assert.equal(w.player.view.track.id,'a');assert.equal(w.player.view.status,'finished');assert.equal(w.calls.filter(c=>c.method==='POST').length,1);});
+
+test('Escuchar lista también reserva su intención antes de cargar, sin pisar una selección posterior',async()=>{
+ const w=setup();let release;const original=w.request;w.player.request=(url,options)=>url.startsWith('/api/playlists/')?new Promise(resolve=>{release=resolve;}):original(url,options);
+ const list=w.player.playTrack(null,'list');await tick();const selected=w.player.playTrack('c');release({playlist:w.list});await Promise.all([list,selected]);assert.equal(w.player.view.track.id,'c');assert.equal(w.player.view.playlistId,null);assert.equal(w.audio.plays,1);
+});
+test('Escuchar lista elige el primer tema disponible y una lista vacía se puede reintentar',async()=>{
+ const w=setup();w.list.tracks=[{...w.tracks[0],missing:true},w.tracks[1]];await w.player.playTrack(null,'list');assert.equal(w.player.view.track.id,'b');w.list.tracks=[];await w.player.playTrack(null,'list');assert.equal(w.player.view.status,'error');assert.match(w.player.view.error,/disponibles/);w.list.tracks=[w.tracks[2]];await w.player.toggle();assert.equal(w.player.view.track.id,'c');
+});
