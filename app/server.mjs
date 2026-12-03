@@ -15,11 +15,11 @@ import { Playback } from './playback.mjs';
 import { directoryShortcuts } from './runtime.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.join(root,'src')),dataDir=path.resolve(process.env.DATA_DIR || path.join(root,'data'))}={}) {
-  const sourceRoot=realpathSync(source);
+  const sourceRoot=realpathSync.native(source);
   const db=openDatabase(path.join(dataDir,'library.sqlite'));
   const storedSource=db.prepare("SELECT value FROM settings WHERE key='source_root'").get()?.value;
   try {
-    if(storedSource && storedSource!==realpathSync(source)) throw new Error('La base de datos pertenece a otra fuente. Usa DATA_DIR para crear un catálogo distinto.');
+    if(storedSource && storedSource!==sourceRoot) throw new Error('La base de datos pertenece a otra fuente. Usa DATA_DIR para crear un catálogo distinto.');
   } catch(e) {db.close();throw e;}
   const diagnostics=new Diagnostics(),catalog=new Catalog(db), exporter=new Exporter(catalog,source,{diagnostics});
   const playback=new Playback(catalog,source,sourceRoot);

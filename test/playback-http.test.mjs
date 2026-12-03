@@ -84,3 +84,5 @@ test('rechaza directorios y archivos especiales antes de abrirlos, sin bloquear 
 });
 
 test('la lectura usa flags POSIX solo donde están soportados',()=>{const flags={O_RDONLY:0,O_NOFOLLOW:4,O_NONBLOCK:8};assert.equal(playbackReadFlags('win32',flags),0);assert.equal(playbackReadFlags('linux',flags),12);assert.equal(playbackReadFlags('darwin',flags),12);});
+
+test('la raíz fijada al iniciar coincide con la resolución nativa usada por el audio',async t=>{const w=await setup(t);assert.equal(w.app.playback.root,await realpath(w.source));});
