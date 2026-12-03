@@ -23,3 +23,7 @@
 - En modo web, reinicia el servidor después de actualizar el código para que API e interfaz utilicen el mismo modelo.
 
 Consulta cómo [revisar la clasificación](classification.md), [exportar](export.md) y [proteger tus datos](data.md).
+
+## Escuchar mientras preparas la selección
+
+Pulsa **Escuchar** en una canción o **Escuchar lista** dentro de una lista. El reproductor persiste al cambiar de vista y no modifica etiquetas ni originales. Consulta [controles, orden de listas y errores](playback.md).

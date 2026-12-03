@@ -645,3 +645,12 @@ Hacer push de los cambios y publicar una versión descargable nueva de La Previa
 **Why:** HTMLAudioElement necesita cargar/buscar audio sin exponer acceso arbitrario al disco ni descargar todo el tema como Blob en memoria.
 **Where:** `app/playback.mjs`, rutas de `app/server.mjs`, pruebas de reproducción HTTP.
 **Learned:** se valida fuente canónica estable, pertenencia al catálogo, MP3, tamaño, ausencia de enlaces simbólicos y descriptor de solo lectura; los streams se cierran al revocar o terminar. No se toca la música, clasificación ni historial. El renderer conserva sandbox y Node desactivado; no se amplía IPC. Engram no está disponible y esta documentación conserva las decisiones.
+
+## Decisión — reproductor persistente y cola vigente (#19)
+
+**What:** un HTMLAudioElement fuera del contenido de cada vista, controles etiquetados de audio y controlador independiente; biblioteca reproduce un tema y las listas avanzan con su orden actual. Las emisiones de capacidad se serializan y las respuestas antiguas se ignoran con una generación de intención.
+**Why:** navegar/filtrar no debe reiniciar ni iniciar audio; pulsaciones rápidas, reordenación o borrado de un tema no deben arrancar otro incorrecto.
+**Where:** `web/player.js`, integración en `web/app.js`, panel de `web/index.html`, estilos y pruebas unitarias/render aislado; guía `docs/playback.md`.
+**Learned:** el bloqueo de autoplay conserva el audio preparado para reanudar con un gesto sin repetir la petición. Detener descarga el elemento y revoca el backend; no se convierte escuchar en una decisión de clasificación. El fixture existente dura solo 0,15 segundos: se añade otro tono sintético de cinco segundos para comprobar progreso/búsqueda reales, sin usar la música del usuario.
+
+La revisión interactiva de Chrome en macOS, mediante CUA nativo (el host de pestañas no estaba disponible), comprobó con biblioteca temporal sintética: escucha individual, pausa, búsqueda con teclado, navegación entre vistas conservando estado, inicio de lista, siguiente, reordenación sin reiniciar y retirada de la canción activa con parada inmediata. Inspección visual del panel de escritorio correcta; se cerró la pestaña de prueba. No prueba salida física ni experiencia nativa de Windows/Linux. Check y 122 pruebas correctos antes del commit de interfaz.

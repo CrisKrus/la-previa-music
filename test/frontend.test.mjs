@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const source=await readFile(new URL('../web/app.js',import.meta.url),'utf8');
+import {Player} from '../web/player.js';
+const source=(await readFile(new URL('../web/app.js',import.meta.url),'utf8')).replace("import {Player} from './player.js';",'');
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
-function element(){const listeners=new Map();return {listeners,scrollTop:0,focus(){},getBoundingClientRect(){return {top:0};},innerHTML:'',content:'test-token',open:false,hidden:true,id:'',tagName:'BODY',dataset:{},classList:{toggle(){}},addEventListener(type,listener){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(listener);},showModal(){this.open=true;},close(){this.open=false;},querySelector(){return null;}};}
+function element(){const listeners=new Map();return {listeners,scrollTop:0,setAttribute(){},removeAttribute(){},pause(){},load(){},play(){return Promise.resolve();},volume:0.8,currentTime:0,duration:0,focus(){},getBoundingClientRect(){return {top:0};},innerHTML:'',content:'test-token',open:false,hidden:true,id:'',tagName:'BODY',dataset:{},classList:{toggle(){}},addEventListener(type,listener){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(listener);},showModal(){this.open=true;},close(){this.open=false;},querySelector(){return null;}};}
 async function harness(options={}){
  const nodes=new Map();const get=key=>{if(!nodes.has(key))nodes.set(key,element());return nodes.get(key);};
- const downloads=[];const document={querySelector:get,activeElement:element(),addEventListener(){},body:{append(){}},createElement(){const link={click(){downloads.push({href:link.href,download:link.download});},remove(){}};return link;}};
+ const downloads=[];const document={querySelector:get,activeElement:element(),addEventListener(){},body:{append(){},classList:{toggle(){}}},createElement(){const link={click(){downloads.push({href:link.href,download:link.download});},remove(){}};return link;}};
  const location={hash:'#library'},window={addEventListener(){},scrollTo(){}};
  const track={id:'test-track',title:'<script>alert(1)</script>',artist:'Artista & amigos',album:'Álbum',year:2020,duration:180,size:100,bpm:128,path:'test.mp3',status:'pending',verified:false,classification:{genres:['Electrónica'],energy:3,functions:['Activar'],tags:['Comodín'],notes:''},proposal:{confidence:'media',classification:{genres:['Electrónica'],energy:null,functions:[],tags:[],notes:''},evidence:[{reason:'Etiqueta Dance'}]}};
  const state={version:'0.2.0',source:'/music/src',stats:{total:3197,pending:3197,proposed:2535,verified:0,bytes:12000000000,duration:720000,events:1,playlists:1,issues:0,duplicates:0,genres:[{name:'Electrónica',count:152}],decades:[2020],lastScan:'2026-11-27T12:00:00Z',lastClassification:'2026-11-27T12:30:00Z',withEnergy:3197,withFunctions:3197,withTags:59,decisions:0},constants:{genres:['Electrónica','Pop'],functions:['Activar'],tags:['Comodín']},events:[{id:'event',name:'Nochevieja',date:'2026-12-31',audience:'Amigos',notes:'',playlist_count:1,track_count:1,created_at:'2026-11-27T12:00:00Z',updated_at:'2026-11-27T12:00:00Z'}],playlists:[{id:'list',name:'Electrónica',date:'2026-12-30',event_ids:['event','event2'],event_count:2,events:[{id:'event',name:'Nochevieja',date:'2026-12-31'},{id:'event2',name:'Cumpleaños',date:'2027-01-12'}],intent:'Electrónica',track_count:1,duration:180}],scan:{running:false},learnedRules:0};
@@ -21,9 +22,9 @@ async function harness(options={}){
   for(const event of state.events){const lists=state.playlists.filter(p=>p.event_ids.includes(event.id));event.playlist_count=lists.length;event.track_count=lists.reduce((sum,p)=>sum+p.track_count,0);}
   return {ok:true,json:async()=>({event:state.events.find(e=>e.id===attach[1])})};
  }
- return {ok:true,json:async()=>url==='/api/diagnostics'?{schemaVersion:1,app:{version:'0.2.0'},environment:{platform:'win32',arch:'x64'},events:[]}:url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url==='/api/history'?{history:[]}:url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
- const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,showDiagnostics,downloadDiagnostics,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction};');
- const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{});return {app,nodes,get,location,state,requests,downloads};
+ return {ok:true,json:async()=>url==='/api/playback'?{url:'/audio/'+'a'.repeat(64),track}:url==='/api/diagnostics'?{schemaVersion:1,app:{version:'0.2.0'},environment:{platform:'win32',arch:'x64'},events:[]}:url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url==='/api/history'?{history:[]}:url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
+ const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout','Player',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,showDiagnostics,downloadDiagnostics,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction,player};');
+ const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{},Player);return {app,nodes,get,location,state,requests,downloads};
 }
 test('renderiza biblioteca realista con estados y escapa metadatos',async()=>{
  const h=await harness();const html=h.get('#main').innerHTML;assert.match(html,/Tu biblioteca/);assert.match(html,/2[.,]?535/);assert.match(html,/Propuesta/);assert.match(html,/Clasificación inicial guardada/);assert.match(html,/data-filter="tag"/);assert.match(html,/function-chip/);assert.match(html,/Comodín/);assert.match(html,/&lt;script&gt;alert/);assert.ok(!html.includes('<script>alert'));assert.ok(!html.includes('undefined'));assert.ok(!html.includes('NaN'));
@@ -121,4 +122,17 @@ test('la descarga genera solo el JSON revisado mediante un enlace local',async()
  const h=await harness();await h.app.showDiagnostics();await h.app.handleAction('download-diagnostics',{dataset:{}});
  assert.equal(h.downloads.length,1);const download=h.downloads[0];assert.equal(download.download,'la-previa-diagnostico.json');assert.match(download.href,/^blob:/);
  const report=await (await fetch(download.href)).json();assert.equal(report.app.version,'0.2.0');assert.deepEqual(report.events,[]);URL.revokeObjectURL(download.href);assert.equal(h.requests.filter(r=>r.method==='POST').length,0);
+});
+
+
+test('escuchar en biblioteca y listas usa el reproductor persistente y contexto correcto',async()=>{
+ const h=await harness();assert.match(h.get('#main').innerHTML,/data-action="play-track"/);assert.match(h.get('#main').innerHTML,/aria-label="Escuchar &lt;script&gt;/);
+ await h.app.handleAction('play-track',{dataset:{id:'test-track'}});assert.equal(h.app.player.view.status,'playing');assert.equal(h.get('#audio-player').hidden,false);assert.equal(h.get('#player-title').textContent,'<script>alert(1)</script>');assert.equal(h.get('#player-title').innerHTML,'');assert.equal(h.get('#player-toggle').textContent,'Pausar');
+ const src=h.get('#local-audio').src;h.location.hash='#events';await h.app.render();assert.equal(h.get('#local-audio').src,src);assert.equal(h.app.player.view.status,'playing');
+ h.location.hash='#playlist/list';await h.app.render();assert.match(h.get('#main').innerHTML,/Escuchar lista/);assert.match(h.get('#main').innerHTML,/data-playlist-id="list"/);
+ await h.app.handleAction('play-list',{dataset:{id:'list'}});assert.equal(h.app.player.view.playlistId,'list');assert.equal(h.app.player.view.track.id,'test-track');
+ assert.ok(h.requests.some(r=>r.url==='/api/playback'&&r.method==='POST'&&JSON.parse(r.body).trackId==='test-track'));
+});
+test('la página incluye controles de audio persistentes, etiquetados y sin autoplay',async()=>{
+ const html=await readFile(new URL('../web/index.html',import.meta.url),'utf8');assert.ok(html.indexOf('id="audio-player"')>html.indexOf('</main>'));assert.match(html,/aria-label="Posición de reproducción"/);assert.match(html,/id="player-volume"/);assert.match(html,/Cerrar reproductor y detener audio/);assert.match(html,/aria-live="polite"/);assert.ok(!html.includes('autoplay'));
 });

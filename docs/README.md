@@ -5,6 +5,7 @@
 ## Utilizar la aplicación
 
 - [Guía de uso](usage.md): biblioteca, revisión, fiestas y listas compartidas.
+- [Reproductor local](playback.md): escuchar MP3, controles y orden de listas.
 - [Clasificación y aprendizaje](classification.md): evidencia, límites, verificación y sugerencias.
 - [Reportar problemas durante la beta](beta-reporting.md): informe local revisable y privacidad.
 - [Exportación](export.md): estructura de salida y copias seguras.

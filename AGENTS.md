@@ -15,7 +15,7 @@
 
 - `src/` es la biblioteca musical original, no código. No modificarla ni añadirla a Git.
 - No versionar SQLite, backups, informes de la biblioteca, logs ni `node_modules/`; respetar `.gitignore`.
-- `test/fixtures/tone.mp3` es una muestra sintética de pruebas y sí forma parte del código versionado.
+- `test/fixtures/tone.mp3` y `test/fixtures/playback.mp3` son muestras sintéticas de pruebas y sí forman parte del código versionado.
 - Las pruebas deben usar datos simulados o directorios temporales, no alterar las listas o clasificaciones reales del usuario.
 
 ## Contexto del proyecto

@@ -105,7 +105,7 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
         return send(res,404,{error:'Ruta no encontrada.'});
       }
       if(req.method!=='GET' && req.method!=='HEAD') return send(res,405,{error:'Método no permitido.'});
-      const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/styles.css':['styles.css','text/css; charset=utf-8'],'/favicon.svg':['favicon.svg','image/svg+xml']};
+      const staticFiles={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/player.js':['player.js','text/javascript; charset=utf-8'],'/styles.css':['styles.css','text/css; charset=utf-8'],'/favicon.svg':['favicon.svg','image/svg+xml']};
       const selected=staticFiles[url.pathname];if(!selected) return send(res,404,{error:'No encontrado.'});
       let content=await readFile(path.join(root,'web',selected[0]),'utf8');
       if(selected[0]==='index.html') content=content.replace('__APP_TOKEN__',token);
