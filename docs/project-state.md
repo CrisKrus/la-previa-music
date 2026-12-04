@@ -704,3 +704,43 @@ Se unifica además la raíz inicial con `realpathSync.native`, el equivalente s�
 **Why:** usar el foco como señal de arrastre hacía que el indicador quedase congelado mientras el audio continuaba, con value y aria-valuetext incoherentes.
 **Where:** `web/app.js` y regresión de render/estado con el input enfocado.
 **Learned:** el foco por teclado no equivale a interacción de arrastre. La prueba nativa de main `47133891740` ya pasó Windows/Linux con decodificación y todos los controles; el tag de publicación volverá a exigirlos sobre esta corrección final.
+
+
+## Goal
+
+Implementar y desplegar el reproductor integrado (#19) en descargables públicos Windows/Linux, manteniendo originales y datos locales intactos.
+
+## Instructions
+
+- Commits atómicos por cambio lógico; check y tests obligatorios para código.
+- `src/` contiene música original: no modificar ni versionar. Las pruebas usan MP3 sintéticos y directorios temporales.
+- No reescribir historial ni cambiar identidad Git; push/release sí solicitados explícitamente.
+- Licencia no se cambia en este alcance; la licencia comercial/no comercial sigue pendiente de decisión separada.
+
+## Discoveries
+
+- CI en descargables empaquetados verificó decodificación MP3 real y pausa, búsqueda, navegación, orden/cola y parada en Windows y Linux. Esto no sustituye comprobar salida física y experiencia humana en los equipos de prueba.
+- La capacidad de audio es efímera y limitada a una pista del catálogo; el endpoint no expone rutas arbitrarias ni el token general. El reproductor no escribe originales ni modifica historial/clasificación.
+- El tag `v0.4.0` apunta a `a485bdb9b91c62101eb58625a721089258bd164b`; el release quedó público con 9 assets, checksum de los 8 assets comparado con los digests de GitHub. Se comprobó que los 9 assets anteriores de v0.3.0 mantienen IDs, tamaños, digests y marcas de actualización.
+- El índice Engram no está habilitado en las herramientas de esta sesión; este documento guarda la continuidad.
+
+## Accomplished
+
+- Implementación backend/web, controles persistentes, integración UI, documentación y pruebas del reproductor.
+- Reforzadas dependencias de empaquetado `minimatch`/`tar`; `npm audit` sin vulnerabilidades. `npm run check` y `npm test`: 130 pruebas pasan.
+- Publicado `v0.4.0` con instalador/portable Windows, AppImage/deb Linux, fuentes/configuración FFmpeg y SHA256SUMS. CI tag `47135729584` y CI main `47135721929` finalizaron correctamente.
+- Commits de implementación (en orden): `3d47aa2`, `58251a3`, `8be706c`, `870f15b`, `364dcea`, `dca8c05`, `3f46f24`, `f0bced9`, `830975c`, `a485bdb`.
+- Publicación: https://github.com/CrisKrus/la-previa-music/releases/tag/v0.4.0.
+
+## Next Steps
+
+- Mantener #19 abierto únicamente para completar QA humana de salida de sonido/controles en equipos Windows/Linux; los descargables ya están publicados.
+- Continuar con validación en uso real (#2, #5) y no cerrar #20/#21 hasta contar con evidencia del usuario Windows sobre el caso original.
+- Resolver la licencia en una tarea separada; no quedó modificada en v0.4.0.
+
+## Relevant Files
+
+- `app/playback.mjs`, `app/server.mjs` — streaming local de solo lectura y autorización efímera.
+- `web/player.js`, `web/app.js`, `web/index.html`, `web/styles.css` — controlador, controles persistentes e interfaz.
+- `desktop/playback-smoke.mjs`, `test/playback-http.test.mjs`, `test/player.test.mjs`, `test/fixtures/playback.mp3` — verificación real con audio sintético.
+- `docs/playback.md`, `docs/roadmap.md`, `docs/project-state.md` — guía, estado del roadmap y continuidad de proyecto.

@@ -2,7 +2,7 @@
 
 [Índice de documentación](README.md)
 
-Estado del producto tras `v0.3.0`. Las capacidades entregadas y el trabajo futuro se distinguen a continuación; no son fechas ni funcionalidades comprometidas.
+Estado del producto tras `v0.4.0`. Las capacidades entregadas y el trabajo futuro se distinguen a continuación; no son fechas ni funcionalidades comprometidas.
 
 ## Seguimiento y orden de trabajo
 
@@ -18,11 +18,11 @@ Los tres milestones son grupos temáticos, **no versiones ni fechas de entrega**
 
 La petición del 01/12/2026 abre una intervención puntual antes de continuar el backlog: [#20](https://github.com/CrisKrus/la-previa-music/issues/20) (bloqueo Windows y claridad de exportación) y [#21](https://github.com/CrisKrus/la-previa-music/issues/21) (informes técnicos locales y reportes guiados). Las correcciones y los informes están publicados en [v0.3.0](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.3.0), con pruebas y smoke nativos Windows/Linux. Quedan la revisión visual/manual y el contraste del equipo afectado. No se consideran resueltos los issues de validación #2/#4 ni se cambia el orden relativo del backlog anterior.
 
-## Reproducción integrada · Implementada, pendiente de distribución y QA
+## Reproducción integrada · Publicada en v0.4.0; pendiente QA humana
 
-- [ ] **P1 · Pendiente de publicación/QA** · [#19](https://github.com/CrisKrus/la-previa-music/issues/19) — Reproducir canciones dentro de la aplicación con un reproductor integrado.
+- [ ] **P1 · Publicada; pendiente validar salida/uso en equipos Windows/Linux** · [#19](https://github.com/CrisKrus/la-previa-music/issues/19) — Reproducir canciones dentro de la aplicación con un reproductor integrado.
 
-Solicitado expresamente el 01/12/2026: escuchar desde biblioteca y listas, con play/pausa, parada, búsqueda, volumen y navegación por el orden de la lista, manteniendo acceso local seguro y originales intactos. Pertenece al hito 02, pero se aborda **antes de las validaciones y mejoras pendientes**, sin bloqueos previos. El MVP está implementado localmente y supera pruebas automatizadas y una revisión interactiva en macOS; falta completar la publicación y contrastar audio/uso en equipos Windows/Linux. No se da por cerrada esa validación por preparar el código.
+Solicitado expresamente el 01/12/2026: escuchar desde biblioteca y listas, con play/pausa, parada, búsqueda, volumen y navegación por el orden de la lista, manteniendo acceso local seguro y originales intactos. Pertenece al hito 02, pero se aborda **antes de las validaciones y mejoras pendientes**, sin bloqueos previos. El reproductor está disponible en [v0.4.0](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.4.0). Pasó pruebas automatizadas y smoke de los descargables reales Windows/Linux, incluida decodificación MP3 y controles; además, revisión interactiva en macOS. Sigue pendiente confirmar salida física de audio y experiencia en los equipos de prueba. Seguimiento/evidencia en #19; no se cierra la validación solo por pasar CI.
 
 ## Entregado
 
@@ -33,6 +33,7 @@ Solicitado expresamente el 01/12/2026: escuchar desde biblioteca y listas, con p
 - [x] Exportación por copia, vista previa, M3U8 y protección contra sobrescrituras.
 - [x] Informes técnicos beta locales revisables, sin telemetría ni datos del catálogo, y bloqueos de exportación con motivos diferenciados.
 - [x] Descargables Windows/Linux x64 y publicación automatizada con pruebas de arranque.
+- [x] Reproductor local de MP3 con controles, cola de listas y acceso de solo lectura seguro, publicado en v0.4.0; la escucha física/QA humana sigue en #19, #2 y #5.
 
 ## 01 · Validación con uso real
 

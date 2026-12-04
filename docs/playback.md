@@ -2,6 +2,10 @@
 
 [Índice de documentación](README.md)
 
+## Disponibilidad
+
+El reproductor está incluido en [v0.4.0 para Windows y Linux](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.4.0). CI ejecuta pruebas automatizadas y un smoke del reproductor empaquetado con audio sintético; todavía conviene verificar volumen/salida física en cada equipo.
+
 ## Empezar a escuchar
 
 - En **Biblioteca** o **Por revisar**, pulsa **Escuchar** junto a una canción. Solo se reproduce ese tema; buscar, filtrar o seleccionar casillas no inicia audio.
