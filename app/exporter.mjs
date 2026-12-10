@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { realpath, stat, lstat, mkdir, copyFile, writeFile, statfs } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { realpath, stat, lstat, mkdir, copyFile, writeFile, readFile, rename, statfs } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { inside } from './path-safety.mjs';
@@ -11,6 +12,7 @@ export const safeName = name => {
   return chars.join('').replace(/[. ]+$/g,'') || 'Sin nombre';
 };
 const exportError=(code,message)=>Object.assign(new Error(message),{code});
+const fileHash=file=>new Promise((resolve,reject)=>{const hash=createHash('sha256');const stream=createReadStream(file);stream.on('data',chunk=>hash.update(chunk));stream.on('error',reject);stream.on('end',()=>resolve(hash.digest('hex')));});
 export async function safeSource(source, relative) {
   const root=await realpath(source), file=await realpath(path.resolve(root,relative));
   if(!inside(root,file) || file===root) throw Object.assign(new Error('Ruta de origen no permitida.'),{code:'SOURCE_OUTSIDE_LIBRARY'});
@@ -45,6 +47,8 @@ export class Exporter {
     const files=[], conflicts=[], unavailable=[], sourceIssues=[], seen=new Set();
     const event=scope==='event'?this.catalog.events().find(e=>e.id===id):null;
     const root=event?`${event.date} - ${safeName(event.name)}`:`${lists[0].date} - ${safeName(lists[0].name)}`;
+    let progress=null;
+    try { progress=JSON.parse(await readFile(path.join(dest,root,'.la-previa-progress.json'),'utf8')); } catch(e) { if(e.code!=='ENOENT' && !(e instanceof SyntaxError)) throw e; }
     for(const list of lists) {
       const folder=event?path.join(root,`${list.date} - ${safeName(list.name)} [${list.id.slice(0,6)}]`):root;
       if(list.tracks.length) {
@@ -64,12 +68,29 @@ export class Exporter {
         files.push({trackId:t.id,title:t.title,artist:t.artist,relative,source:file,size:t.size,mtime:info?.mtimeMs,playlistId:list.id});
       }
     }
+    let resumable=false, completed=[];
+    const signature=this.signature(lists);
+    if(progress && progress.version===1 && progress.destination===dest && progress.root===root && progress.signature===signature && progress.state==='interrupted' && Array.isArray(progress.completed)) {
+      const expected=files.map(f=>({trackId:f.trackId,relative:f.relative,size:f.size,mtime:f.mtime}));
+      const samePlan=JSON.stringify(progress.files)===JSON.stringify(expected);
+      if(samePlan) {
+        const valid=[];
+        for(const item of progress.completed) {
+          const file=files.find(f=>f.relative===item.relative);
+          if(!file || !item.sha256) continue;
+          try { if(await fileHash(path.join(dest,file.relative))===item.sha256 && item.sha256===this.catalog.track(file.trackId).sha256) valid.push(item); } catch {}
+        }
+        completed=valid;resumable=valid.length>0;
+        const validPaths=new Set(valid.map(item=>item.relative));
+        for(let i=conflicts.length-1;i>=0;i--) if(validPaths.has(conflicts[i])) conflicts.splice(i,1);
+      }
+    }
     const bytes=files.reduce((sum,f)=>sum+f.size,0);
     const fs=await statfs(dest); const free=fs.bavail*fs.bsize;
     const token=randomUUID();
     const plan={token,scope,id,destination:dest,root,files,lists:lists.map(l=>({id:l.id,name:l.name,date:l.date})),bytes,free,
       conflicts,sourceIssues,unavailable:[...new Set(unavailable)],canExport:!conflicts.length && !unavailable.length && free>=bytes+1024*1024,
-      signature:this.signature(lists),createdAt:Date.now()};
+      signature,resumable,completed,createdAt:Date.now()};
     this.diagnostics?.record('export_preview',plan);
     this.plans.set(token,plan);
     for(const [key,p] of this.plans) if(Date.now()-p.createdAt>15*60*1000) this.plans.delete(key);
@@ -78,6 +99,12 @@ export class Exporter {
   publicPlan(plan) {
     const {signature,createdAt,...rest}=plan;
     return {...rest,files:plan.files.map(({source,mtime,...f})=>f)};
+  }
+  async saveProgress(plan,state,completed) {
+    const root=path.join(plan.destination,plan.root);await mkdir(root,{recursive:true});
+    const value={version:1,state,destination:plan.destination,root:plan.root,signature:plan.signature,files:plan.files.map(f=>({trackId:f.trackId,relative:f.relative,size:f.size,mtime:f.mtime})),completed};
+    const target=path.join(root,'.la-previa-progress.json'),temporary=target+'.'+randomUUID()+'.tmp';
+    await this.writeFile(temporary,JSON.stringify(value),{flag:'wx'});await rename(temporary,target);
   }
   async execute(token) {
     if(this.job.running || this.starting) throw exportError('EXPORT_BUSY','Ya hay una exportación en curso.');
@@ -114,7 +141,13 @@ export class Exporter {
   }
   async copy(plan) {
     try {
+      const completed=[...(plan.completed||[])];
+      const completedPaths=new Set(completed.map(item=>item.relative));
+      if(!completed.length) await this.saveProgress(plan,'interrupted',completed);
+      this.job.copied=completed.length;
+      this.job.bytes=completed.reduce((sum,item)=>sum+(plan.files.find(f=>f.relative===item.relative)?.size||0),0);
       for(const file of plan.files) {
+        if(completedPaths.has(file.relative)) continue;
         if(this.cancelRequested)throw exportError('EXPORT_CANCELLED','La exportación se canceló.');
         const currentSource=await safeSource(this.source,this.catalog.track(file.trackId).path);
         const info=await stat(currentSource);
@@ -126,6 +159,7 @@ export class Exporter {
         if(this.cancelRequested)throw exportError('EXPORT_CANCELLED','La exportación se canceló.');
         await this.copyFile(currentSource,target,constants.COPYFILE_EXCL);
         this.job.copied++; this.job.bytes+=file.size;
+        completed.push({relative:file.relative,sha256:await fileHash(target)});completedPaths.add(file.relative);await this.saveProgress(plan,'interrupted',completed);
         if(this.cancelRequested)throw exportError('EXPORT_CANCELLED','La exportación se canceló.');
       }
       for(const list of plan.lists) {
@@ -143,6 +177,7 @@ export class Exporter {
       await checkParents(plan.destination,manifest);
       this.job.finalizing=true;this.job.status='finalizing';
       await this.writeFile(path.join(plan.destination,manifest),JSON.stringify({exportedAt:new Date().toISOString(),lists:plan.lists,files:plan.files.map(({source,mtime,...f})=>f)},null,2),{flag:'wx'});
+      await this.saveProgress(plan,'completed',completed);
     } catch(e) {
       if(e.code==='EXPORT_CANCELLED'){
         this.job.cancelled=true;this.job.status='cancelled';this.job.message=`Copia cancelada. Se conservaron ${this.job.copied} archivos completos; revisa también el archivo que estaba en curso.`;

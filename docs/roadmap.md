@@ -18,7 +18,7 @@ Los tres milestones son grupos temáticos, **no versiones ni fechas de entrega**
 
 La petición del 01/12/2026 abre una intervención puntual antes de continuar el backlog: [#20](https://github.com/CrisKrus/la-previa-music/issues/20) (bloqueo Windows y claridad de exportación) y [#21](https://github.com/CrisKrus/la-previa-music/issues/21) (informes técnicos locales y reportes guiados). Las correcciones y los informes están publicados en [v0.3.0](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.3.0), con pruebas y smoke nativos Windows/Linux. Quedan la revisión visual/manual y el contraste del equipo afectado. No se consideran resueltos los issues de validación #2/#4 ni se cambia el orden relativo del backlog anterior.
 
-El usuario de Windows aún no ha podido probar la aplicación. #2, #4, #19, #20 y #21 siguen abiertos para la evidencia humana correspondiente, pero no bloquean el desarrollo. Las tareas #6 y #7 están en PR; #8 está en implementación/PR. La siguiente tarea tras #8 es #9. #10–#12 se retomarán tras revisar propuestas de clasificación (#3). La decisión de licencia (#13) puede trabajarse en paralelo.
+El usuario de Windows aún no ha podido probar la aplicación. #2, #4, #19, #20 y #21 siguen abiertos para la evidencia humana correspondiente, pero no bloquean el desarrollo. Las tareas #6 y #7 están en PR; #8 está en implementación/PR. #8 está en PR; #9 es la siguiente tarea y ya está en implementación, apilada sobre #8. #10–#12 se retomarán tras revisar propuestas de clasificación (#3). La decisión de licencia (#13) puede trabajarse en paralelo.
 
 ## Reproducción integrada · Publicada en v0.4.0; pendiente QA humana
 

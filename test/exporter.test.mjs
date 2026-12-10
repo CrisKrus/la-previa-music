@@ -29,6 +29,18 @@ test('cancela en un límite seguro tras completar el archivo actual y no genera 
  const entries=await readdir(path.join(w.destination,plan.root));assert.ok(!entries.some(name=>name.startsWith('la-previa-')&&name.endsWith('.json')));
 });
 
+test('reanuda tras reiniciar solo archivos completos cuya huella coincide con el progreso',async t=>{
+ const w=await setup(t);let entered,release;const copying=new Promise(resolve=>entered=resolve),gate=new Promise(resolve=>release=resolve);
+ const interrupted=new Exporter(w.catalog,w.source,{copyFile:async(source,target,flags)=>{entered();await gate;return copyFile(source,target,flags);}});
+ const first=await interrupted.preview({scope:'playlist',id:w.list.id,destination:w.destination});await interrupted.execute(first.token);await copying;interrupted.cancel();release();await interrupted.pending;
+ const resumed=new Exporter(w.catalog,w.source);const damaged=path.join(w.destination,first.files[0].relative);await writeFile(damaged,'alterado');
+ const blocked=await resumed.preview({scope:'playlist',id:w.list.id,destination:w.destination});assert.equal(blocked.resumable,false);assert.equal(blocked.canExport,false);assert.ok(blocked.conflicts.includes(first.files[0].relative));
+ await copyFile(path.join(w.source,'tema-1.mp3'),damaged);const preview=await resumed.preview({scope:'playlist',id:w.list.id,destination:w.destination});
+ assert.equal(preview.resumable,true);assert.equal(preview.completed.length,1);assert.equal(preview.canExport,true);
+ await resumed.execute(preview.token);await resumed.pending;assert.equal(resumed.job.status,'completed');assert.equal(resumed.job.copied,2);
+ const tamper=new Exporter(w.catalog,w.source);const after=await tamper.preview({scope:'playlist',id:w.list.id,destination:w.destination});assert.equal(after.resumable,false);assert.equal(after.canExport,false);assert.ok(after.conflicts.length>=2);
+});
+
 test('una desconexión concurrente con la cancelación conserva el parcial y no empieza otra canción',async t=>{
  const w=await setup(t);let entered,release;const copying=new Promise(resolve=>entered=resolve),gate=new Promise(resolve=>release=resolve);let calls=0;
  w.exporter=new Exporter(w.catalog,w.source,{copyFile:async(_source,target)=>{calls++;entered();await gate;await writeFile(target,'parcial');throw Object.assign(new Error('un detalle que no debe mostrarse'),{code:'EIO'});}});
