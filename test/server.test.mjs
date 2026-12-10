@@ -39,6 +39,12 @@ test('flujo HTTP completo: importar, revisar, fechar, organizar y copiar',async 
  const job=(await w.request('/api/jobs')).data.exportJob;assert.equal(job.copied,1);assert.deepEqual(job.errors,[]);assert.equal((await readFile(path.join(w.destination,p.files[0].relative))).length,track.size);
  const h=(await w.request('/api/history')).data.history;const membership=h.find(x=>x.kind==='membership');assert.equal((await w.request('/api/history/'+membership.id+'/undo','POST',{})).status,200);assert.equal((await w.request('/api/playlists/'+list.id)).data.playlist.tracks.length,0);
 });
+test('cancelación de exportación exige token y origen local y rechaza cuando no hay copia activa',async t=>{
+ const w=await setup(t);
+ assert.equal((await fetch(w.base+'/api/export/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,403);
+ assert.equal((await fetch(w.base+'/api/export/cancel',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':w.app.token,Origin:'https://otro.example'},body:'{}'})).status,403);
+ const idle=await w.request('/api/export/cancel','POST',{});assert.equal(idle.status,200);assert.equal(idle.data.accepted,false);assert.equal(idle.data.status,'idle');
+});
 test('directorio de destino: navegar y crear sin escribir en la fuente',async t=>{
  const w=await setup(t);const dirs=await w.request('/api/directories?path='+encodeURIComponent(w.root));assert.equal(dirs.status,200);assert.ok(dirs.data.directories.some(d=>d.name==='USB'));
  assert.equal((await w.request('/api/directories','POST',{parent:w.destination,name:'Mi fiesta'})).status,201);

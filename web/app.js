@@ -290,6 +290,7 @@ async function handleAction(action,b){
  case 'choose-directory':exportContext.destination=directoryReturn;exportDialog(exportContext.scope,exportContext.id);break;
  case 'back-export':exportDialog(exportContext.scope,exportContext.id);break;
  case 'execute-export':await api('/api/export/execute',{method:'POST',body:{token:exportContext.plan.token}});modal.close();toast('Copia iniciada. Mantén conectado el dispositivo.');await pollJobs();break;
+ case 'cancel-export':{const result=await api('/api/export/cancel',{method:'POST',body:{}});if(!result.accepted)toast(result.message,true);else toast(result.message);await pollJobs();break;}
  }
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action;b.disabled=true;try{await handleAction(action,b);}catch(err){const dialog=b.closest('dialog'),error=dialog?.querySelector('.form-error,#editor-error');if(error){error.textContent=err.message;error.hidden=false;}else toast(err.message,true);}finally{if(b.isConnected)b.disabled=action==='scan'&&!!state?.scan?.running;}});
@@ -328,11 +329,11 @@ document.addEventListener('submit',async e=>{const form=e.target;if(!['classific
 window.addEventListener('hashchange',()=>{clearTimeout(searchTimeout);filters.page=1;filters.status='';render();window.scrollTo({top:0});});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!modal.open&&!editor.open&&$('#search')){e.preventDefault();$('#search').focus();}});
 async function pollJobs(){try{const jobs=await api('/api/jobs');const s=jobs.scan,j=jobs.exportJob,banner=$('#job-banner');if(state)state.scan=s;
- if(j.running){banner.hidden=false;banner.innerHTML=`<p>Copiando tu selección · ${j.copied}/${j.total}</p><progress class="progress-track" value="${j.copied}" max="${j.total||1}"></progress><small>Mantén conectado el dispositivo. Los originales no se modifican.</small>`;}
+ if(j.running){banner.hidden=false;banner.innerHTML=`<p>${j.status==='cancelling'?'Parando tras el archivo actual':j.status==='finalizing'?'Terminando la copia':'Copiando tu selección'} · ${j.copied}/${j.total}</p>${j.status==='finalizing'?'':`<progress class="progress-track" value="${j.copied}" max="${j.total||1}"></progress>`}<small>${j.status==='cancelling'?'No empezarán más canciones; revisa el destino al terminar.':'Mantén conectado el dispositivo. Los originales no se modifican.'}</small>${j.status==='running'?button('cancel-export','Cancelar copia','btn-small btn-subtle') : ''}`;}
  else if(s.running){banner.hidden=false;banner.innerHTML=`<p>Analizando biblioteca · ${s.processed||0}/${s.total||'…'}</p><progress class="progress-track" value="${s.processed||0}" max="${s.total||1}"></progress><small>${esc(s.current||'Leyendo archivos…')}</small>`;}
  else banner.hidden=true;
  if(previousJobs.scan&&!s.running){toast(s.error||`Análisis terminado: ${fmt(s.imported)} nuevas/actualizadas, ${fmt(s.unchanged)} sin cambios, ${s.errors} errores.`,!!s.error);await refresh();}
- if(previousJobs.export&&!j.running){toast(j.errors?.length?j.errors.join(' '):`${j.copied} canciones copiadas en ${j.destination}`,!!j.errors?.length);}
+ if(previousJobs.export&&!j.running){toast(j.cancelled?j.message:j.errors?.length?j.errors.join(' '):`${j.copied} canciones copiadas en ${j.destination}`,!!j.errors?.length);}
  previousJobs={scan:!!s.running,export:!!j.running};
  }catch{/* A transient connection failure must not erase work in progress. */}}
 try{await refresh();await pollJobs();setInterval(pollJobs,1800);}catch(e){setMain(empty('No podemos conectar con tu biblioteca.','Comprueba que el servidor local está iniciado y recarga esta página.'));toast(e.message,true);}

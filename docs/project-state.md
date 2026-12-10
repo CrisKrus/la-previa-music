@@ -828,3 +828,40 @@ Continuar el backlog con PRs pequeñas por issue; implementar paginación comple
 **Why:** el workflow ejecuta `npm audit --audit-level=moderate`; el nuevo advisory apareció después de la publicación v0.4.0 y bloqueaba las PRs aunque el código de aplicación no añadiera dependencias.
 **Where:** `package.json`, `package-lock.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` y regresión de `test/distribution.test.mjs`.
 **Learned:** el cambio es de versión mayor respecto al glob antiguo; `npm ci`, las pruebas, el empaquetado local Electron y smoke real con audio comprobaron que los consumidores actuales siguen funcionando. Auditoría local: 0 vulnerabilidades.
+
+
+## Goal
+
+Continuar el backlog con una PR por issue; implementar cancelación segura de exportaciones (#8) y documentar alcance, límites y pruebas en su issue y en la guía del producto.
+
+## Instructions
+
+- El usuario pidió crear PRs por cambio y documentar cada issue resuelto. Las PRs #22 (#6), #23 (#7) y la nueva #8 son secuenciales; no fusionar sin autorización.
+- Mantener abiertas las validaciones humanas Windows/Linux pendientes; seguir con desarrollo en paralelo.
+- Ejecutar `npm run check` y `npm test` con Node 24, crear commit atómico y abrir PR por issue.
+
+## Discoveries
+
+- Cancelar durante un archivo debe permitir que esa operación concluya; nunca borrar el posible parcial ni continuar con la siguiente pista. Un fallo concurrente prevalece sobre la etiqueta cancelada, pero las copias anteriores y parciales se conservan.
+- Los mensajes de error del sistema de archivos pueden contener rutas personales; la interfaz debe mostrar códigos estables y texto genérico, no `Error.message`.
+- Las PRs #22 y #23 tienen builds Linux y fuentes en verde; builds Windows aún pendientes en Actions al revisar.
+
+## Accomplished
+
+- Implementada cancelación desde API/UI, con doble orden idempotente, cancelación previa al inicio, límites seguros, sin M3U/manifiesto engañoso, y diagnóstico sin datos sensibles.
+- Documentado el comportamiento en `docs/export.md`; añadidas pruebas de exporter, API, interfaz y fallo concurrente.
+- `npm run check` correcto; `npm test`: 145 pasan, 0 fallan; `git diff --check` correcto.
+- PR #8 aún por crear desde `feat/8-export-cancel`, apilada sobre `feat/7-history-pagination`.
+
+## Next Steps
+
+- Revisar y commitear los cambios #8, subir rama, crear PR contra `feat/7-history-pagination` y comentar #8 con alcance/pruebas.
+- Comprobar checks en PR #22 y #23; builds Windows seguían en curso. Tras integrar el padre, retargetear los siguientes PRs a `main`; no cerrar issues antes del merge.
+- Luego continuar con #9; mantener #2/#4/#19/#20/#21 abiertos hasta recibir evidencia de beta humana.
+
+## Relevant Files
+
+- `app/exporter.mjs`, `app/server.mjs`, `app/diagnostics.mjs` — estado y operación segura de cancelación.
+- `web/app.js` — botón y estados de cancelar copia.
+- `test/exporter.test.mjs`, `test/server.test.mjs`, `test/frontend.test.mjs` — regresiones.
+- `docs/export.md`, `docs/roadmap.md` — semántica y orden de trabajo.
