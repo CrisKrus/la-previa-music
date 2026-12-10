@@ -822,3 +822,9 @@ Continuar el backlog con PRs pequeñas por issue; implementar paginación comple
 - `web/app.js`, `web/styles.css` — navegación por páginas en la vista Aprendizaje.
 - `test/catalog.test.mjs`, `test/server.test.mjs`, `test/frontend.test.mjs` — pruebas de orden, API y UI.
 - `docs/usage.md` — guía actualizada del historial paginado.
+## Corrección de CI — glob en herramientas de empaquetado (2026-12-10)
+
+**What:** fijado `glob@14.0.6` mediante overrides de npm/pnpm para resolver `GHSA-c6wh-w8c3-cv3g`, que hizo fallar la auditoría de la PR #22 al afectar `glob@7.2.3` transitivo de las herramientas. La versión corregida indicada por el mantenedor es 14.0.6; mantener la auditoría, no ignorarla.
+**Why:** el workflow ejecuta `npm audit --audit-level=moderate`; el nuevo advisory apareció después de la publicación v0.4.0 y bloqueaba las PRs aunque el código de aplicación no añadiera dependencias.
+**Where:** `package.json`, `package-lock.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` y regresión de `test/distribution.test.mjs`.
+**Learned:** el cambio es de versión mayor respecto al glob antiguo; `npm ci`, las pruebas, el empaquetado local Electron y smoke real con audio comprobaron que los consumidores actuales siguen funcionando. Auditoría local: 0 vulnerabilidades.
