@@ -58,6 +58,26 @@ test('búsqueda sin acentos, filtros y paginación',t=>{
  c.saveClassification('a',classification());assert.equal(c.listTracks({energy:'3',status:'verified'}).total,1);
 });
 
+test('historial pagina de forma estable por fecha e ID de fila, incluso con entradas nuevas',t=>{
+ const {db,catalog:c}=setup(t),timestamp='2026-12-10T12:00:00.000Z';
+ const insert=db.prepare('INSERT INTO history(id,kind,before_json,after_json,created_at) VALUES(?,?,?,?,?)');
+ for(let i=0;i<1205;i++)insert.run(`h${i}`,'membership','[]','[]',timestamp);
+ const first=c.history({limit:70});assert.equal(first.history.length,70);assert.equal(first.hasMore,true);assert.ok(first.nextCursor);
+ insert.run('newer','membership','[]','[]','2026-12-11T12:00:00.000Z');
+ insert.run('backdated-newer-id','membership','[]','[]','2026-12-09T12:00:00.000Z');
+ const ids=first.history.map(row=>row.id),seen=new Set(ids);let cursor=first.nextCursor,hasMore=true;
+ while(hasMore){const page=c.history({limit:70,cursor});for(const row of page.history){assert.ok(!seen.has(row.id),`duplicate ${row.id}`);seen.add(row.id);ids.push(row.id);}cursor=page.nextCursor;hasMore=page.hasMore;}
+ assert.equal(ids.length,1205);assert.equal(seen.size,1205);assert.ok(!seen.has('newer'));assert.ok(!seen.has('backdated-newer-id'));
+ assert.equal(c.history({limit:10}).history[0].id,'newer');
+});
+
+test('historial rechaza cursores y límites inválidos',t=>{
+ const {catalog:c}=setup(t);
+ assert.throws(()=>c.history({limit:0}),/límite/);assert.throws(()=>c.history({limit:101}),/límite/);
+ assert.throws(()=>c.history({limit:'10abc'}),/límite/);assert.throws(()=>c.history({cursor:'no válido'}),/cursor/);
+ assert.throws(()=>c.history({cursor:Buffer.from(JSON.stringify({createdAt:'not-a-date',rowid:1})).toString('base64url')}),/cursor/);
+});
+
 
 test('una aceptación obsoleta no sobrescribe una corrección ya verificada',t=>{
  const {db,catalog:c}=setup(t);insertTrack(db,'a');c.saveClassification('a',classification({genres:['Pop']}));

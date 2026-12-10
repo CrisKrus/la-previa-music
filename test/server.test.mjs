@@ -51,6 +51,20 @@ test('clasificación, fechas e historial persisten tras reiniciar',async t=>{
  const second=createApp({source:w.source,dataDir:w.dataDir});assert.equal(second.catalog.events()[0].date,'2027-01-02');assert.equal(second.catalog.playlist(p.id).date,'2027-01-01');second.db.close();
 });
 
+test('API entrega historial completo por cursor y rechaza parámetros inválidos',async t=>{
+ const w=await setup(t),insert=w.app.db.prepare('INSERT INTO history(id,kind,before_json,after_json,created_at) VALUES(?,?,?,?,?)');
+ for(let i=0;i<105;i++)insert.run(`page-${i}`,'membership','[]','[]','2026-12-10T12:00:00.000Z');
+ const first=await w.request('/api/history?limit=50');assert.equal(first.status,200);assert.equal(first.data.history.length,50);assert.equal(first.data.hasMore,true);
+ insert.run('new-entry','membership','[]','[]','2026-12-11T12:00:00.000Z');
+ insert.run('backdated-new-entry','membership','[]','[]','2026-12-09T12:00:00.000Z');
+ const ids=first.data.history.map(row=>row.id);let cursor=first.data.nextCursor;
+ while(cursor){const page=await w.request('/api/history?limit=50&cursor='+encodeURIComponent(cursor));assert.equal(page.status,200);ids.push(...page.data.history.map(row=>row.id));cursor=page.data.nextCursor;}
+ assert.equal(ids.length,105);assert.equal(new Set(ids).size,105);assert.ok(!ids.includes('new-entry'));assert.ok(!ids.includes('backdated-new-entry'));
+ assert.equal((await w.request('/api/history?limit=101')).status,400);
+ assert.equal((await w.request('/api/history?cursor=nope')).status,400);
+ assert.equal((await w.request('/api/history')).data.history[0].id,'new-entry');
+});
+
 test('API comparte listas existentes entre fiestas y quita solo la asociación',async t=>{
  const w=await setup(t),request=w.request;
  const a=(await request('/api/events','POST',{name:'Fiesta A',date:'2026-12-31'})).data.event;

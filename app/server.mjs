@@ -53,7 +53,7 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
         if(method==='GET' && p==='/api/state') return send(res,200,{version:APP_VERSION,stats:catalog.stats(),constants:catalog.constants(),events:catalog.events(),playlists:catalog.playlists(),scan,exportJob:exporter.job,source,learnedRules:catalog.learnedRules().length});
         if(method==='GET' && p==='/api/diagnostics') return send(res,200,diagnostics.report());
         if(method==='GET' && p==='/api/tracks') return send(res,200,catalog.listTracks(Object.fromEntries(url.searchParams)));
-        if(method==='GET' && p==='/api/history') return send(res,200,{history:catalog.history()});
+        if(method==='GET' && p==='/api/history') return send(res,200,catalog.history({limit:url.searchParams.get('limit'),cursor:url.searchParams.get('cursor')}));
         if(method==='GET' && p==='/api/jobs') return send(res,200,{scan,exportJob:exporter.job});
         if(method==='GET' && p==='/api/directories') {
           const requested=url.searchParams.get('path') || os.homedir();

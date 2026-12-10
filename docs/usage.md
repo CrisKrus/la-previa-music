@@ -8,7 +8,7 @@
 4. **Mis listas:** crear y editar listas independientes o compartidas entre varias fiestas, sin duplicarlas. Cada lista tiene **su propia fecha obligatoria**, intención y notas. Se puede filtrar por mes y ordenar por fecha. Una canción puede aparecer en varias listas sin duplicarse en la fuente.
 5. **Orden:** añadir, quitar y subir/bajar temas. Los cambios se guardan y pueden deshacerse.
 6. **Exportación:** elegir un directorio existente o un dispositivo montado (en macOS, `/Volumes`). Puedes crear una carpeta desde el selector. Revisar estructura, copias, espacio y conflictos antes de confirmar la copia.
-7. **Aprendizaje:** consultar las últimas 100 decisiones y deshacer cambios. El historial completo permanece en SQLite; deshaz primero los cambios posteriores del mismo tema o lista.
+7. **Aprendizaje:** consultar todas las decisiones en páginas de hasta 50 y deshacer cambios. Usa **Cargar más decisiones** para seguir recorriendo el historial; cada página está ordenada de más reciente a más antigua. Las decisiones nuevas que aparezcan durante la navegación se mostrarán al volver a cargar el historial. Deshaz primero los cambios posteriores del mismo tema o lista.
 
 ### Reutilizar una lista en varias fiestas
 

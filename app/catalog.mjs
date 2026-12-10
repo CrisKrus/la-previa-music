@@ -296,11 +296,41 @@ export class Catalog {
       return { ...t, score, reasons };
     }).filter(t=>t.score>0).sort((a,b)=>b.score-a.score || a.title.localeCompare(b.title,'es')).slice(0,8);
   }
-  history() {
-    return this.db.prepare(`SELECT h.*,t.title,t.artist,p.name AS playlist_name FROM history h LEFT JOIN tracks t ON t.id=h.track_id
-      LEFT JOIN playlists p ON p.id=h.playlist_id ORDER BY h.created_at DESC,h.rowid DESC LIMIT 100`).all().map(h=>{
-        const {before_json,after_json,...rest}=h;return {...rest,before:JSON.parse(before_json),after:JSON.parse(after_json)};
-      });
+  history(options) {
+    const legacyArray = options === undefined;
+    const { limit = 50, cursor = null } = options || {};
+    const pageSize = limit === null ? 50 : Number(limit);
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new Error('El límite del historial debe estar entre 1 y 100.');
+    let boundary = null;
+    if (cursor !== null) {
+      try {
+        if (typeof cursor !== 'string' || cursor.length > 256 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
+        const decoded = Buffer.from(cursor, 'base64url').toString('utf8');
+        if (Buffer.from(decoded).toString('base64url') !== cursor) throw new Error();
+        boundary = JSON.parse(decoded);
+        if (!boundary || Object.keys(boundary).sort().join(',') !== 'createdAt,rowid,snapshotRowid'
+          || typeof boundary.createdAt !== 'string' || !Number.isFinite(Date.parse(boundary.createdAt))
+          || new Date(boundary.createdAt).toISOString() !== boundary.createdAt
+          || !Number.isSafeInteger(boundary.rowid) || boundary.rowid < 1
+          || !Number.isSafeInteger(boundary.snapshotRowid) || boundary.snapshotRowid < boundary.rowid) throw new Error();
+      } catch { throw new Error('El cursor del historial no es válido.'); }
+    }
+    const snapshotRowid = boundary?.snapshotRowid ?? this.db.prepare('SELECT coalesce(max(rowid),0) AS rowid FROM history').get().rowid;
+    const rows = boundary
+      ? this.db.prepare(`SELECT h.*,h.rowid AS history_rowid,t.title,t.artist,p.name AS playlist_name FROM history h LEFT JOIN tracks t ON t.id=h.track_id
+          LEFT JOIN playlists p ON p.id=h.playlist_id
+          WHERE h.rowid <= ? AND (h.created_at < ? OR (h.created_at = ? AND h.rowid < ?))
+          ORDER BY h.created_at DESC,h.rowid DESC LIMIT ?`).all(snapshotRowid,boundary.createdAt,boundary.createdAt,boundary.rowid,pageSize+1)
+      : this.db.prepare(`SELECT h.*,h.rowid AS history_rowid,t.title,t.artist,p.name AS playlist_name FROM history h LEFT JOIN tracks t ON t.id=h.track_id
+          LEFT JOIN playlists p ON p.id=h.playlist_id WHERE h.rowid <= ? ORDER BY h.created_at DESC,h.rowid DESC LIMIT ?`).all(snapshotRowid,pageSize+1);
+    const hasMore = rows.length > pageSize;
+    const page = rows.slice(0,pageSize);
+    const last = page.at(-1);
+    const nextCursor = hasMore && last ? Buffer.from(JSON.stringify({ createdAt:last.created_at,rowid:last.history_rowid,snapshotRowid })).toString('base64url') : null;
+    const history = page.map(h=>{
+      const {before_json,after_json,history_rowid,...rest}=h;return {...rest,before:JSON.parse(h.before_json),after:JSON.parse(h.after_json)};
+    });
+    return legacyArray ? history : { history, nextCursor, hasMore };
   }
   undo(id) {
     return transaction(this.db,()=>{

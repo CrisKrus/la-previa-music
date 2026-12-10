@@ -782,3 +782,43 @@ Continuar el desarrollo sin esperar a la prueba externa de Windows; abordar el s
 - `app/scanner.mjs` — escaneo incremental y reconciliación conservadora de rutas por SHA-256.
 - `test/scanner.test.mjs` — casos sintéticos de movimiento, duplicados, cambios y rutas reutilizadas.
 - `docs/data.md`, `docs/roadmap.md` — límites de identidad y orden de trabajo mientras continúa la beta.
+
+## Goal
+
+Continuar el backlog con PRs pequeñas por issue; implementar paginación completa y estable del historial (#7) después de preparar la PR #6.
+
+## Instructions
+
+- El usuario pidió crear PRs por cambio y documentar cada issue resuelto; autorización para subir ramas y abrir PRs.
+- Mantener una PR por issue; la PR #7 se apila sobre #6 mientras #6 no esté fusionada y deberá retargetearse a `main` tras su merge.
+- No cerrar issues hasta que el cambio esté fusionado; añadir a cada issue un comentario con PR, alcance y pruebas.
+- `npm run check` y `npm test` para cada cambio de código; commits atómicos y mensajes específicos.
+- No esperar la prueba de Windows para avanzar con desarrollo; los issues de validación humana permanecen abiertos.
+
+## Discoveries
+
+- El orden `(created_at DESC, rowid DESC)` aporta desempate estable incluso cuando muchas decisiones comparten el mismo instante.
+- Un cursor de keyset por sí solo no congela los resultados si el reloj de sistema cambia o se insertan filas retrodatadas; incluir el `snapshotRowid` inicial excluye toda inserción posterior durante esa navegación.
+- `Catalog.history()` tenía consumidores internos/tests que esperan un array; se conserva ese contrato para llamadas sin opciones y se añade respuesta paginada para la API con opciones explícitas.
+- Engram no está habilitado; la continuidad queda registrada aquí.
+
+## Accomplished
+
+- PR #22 creada para #6: https://github.com/CrisKrus/la-previa-music/pull/22. Incluye reconciliación conservadora de rutas por SHA-256, documentación y pruebas; comentario de avance añadido al issue #6. PR pendiente de revisión/merge.
+- #7 implementado localmente: API y catálogo con cursor limitado, orden estable, snapshot por rowid y validación de límites/cursor; UI «Cargar más decisiones» con estado de carga/error accesible.
+- Documentación de uso y pruebas de 1.205 filas sintéticas, inserciones concurrentes/retrodatadas, API y UI actualizadas.
+- `npm run check` correcto; `npm test`: 140 pruebas pasan, 0 fallan antes de ampliar el fixture del historial a 1.205.
+
+## Next Steps
+
+- Reejecutar `npm run check` y `npm test` tras el último ajuste del fixture, revisar diff y crear commit #7.
+- Subir rama apilada y abrir PR #23 para #7 contra la rama de #6; comentar el issue #7 con la PR y pruebas.
+- Revisar checks de #22/#23. Tras fusionar #22, cambiar base de #23 a `main`; no fusionar sin aprobación del propietario.
+- Después de #7, seguir #8; luego #9. #13 se puede decidir en paralelo; #10–#12 tras revisar clasificación #3.
+
+## Relevant Files
+
+- `app/catalog.mjs`, `app/server.mjs` — paginación de keyset y endpoint de historial.
+- `web/app.js`, `web/styles.css` — navegación por páginas en la vista Aprendizaje.
+- `test/catalog.test.mjs`, `test/server.test.mjs`, `test/frontend.test.mjs` — pruebas de orden, API y UI.
+- `docs/usage.md` — guía actualizada del historial paginado.
