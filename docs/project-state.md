@@ -865,3 +865,38 @@ Continuar el backlog con una PR por issue; implementar cancelación segura de ex
 - `web/app.js` — botón y estados de cancelar copia.
 - `test/exporter.test.mjs`, `test/server.test.mjs`, `test/frontend.test.mjs` — regresiones.
 - `docs/export.md`, `docs/roadmap.md` — semántica y orden de trabajo.
+
+
+## Goal
+
+Implementar la reanudación verificada de exportaciones interrumpidas (#9), con registro local en destino, vista previa explícita y sin sobrescribir ni borrar archivos.
+
+## Instructions
+
+- El usuario pidió continuar con la tarea siguiente. Mantener PR por issue, documentación y comentario en GitHub; commits atómicos tras validación.
+- #9 depende de #8; la rama #9 se apila sobre `feat/8-export-cancel` mientras PR #24 espera CI/revisión. No fusionar PRs sin aprobación.
+- No versionar audio ni datos reales; probar solo con fixtures temporales.
+
+## Discoveries
+
+- Reanudar con seguridad requiere un marcador de progreso en el propio destino, con rutas relativas, firma de selección, destino y hashes; antes de omitir archivos existentes se recalcula y compara su SHA-256 con la fuente registrada.
+- Parciales no registrados, salidas alteradas y cambios de selección deben seguir siendo conflictos para revisión manual; nunca se limpian automáticamente.
+- PR #24 build Linux pasó; Windows estaba pendiente al inicio de #9.
+
+## Accomplished
+
+- En rama `feat/9-resume-export` se implementa checkpoint versionado en destino, revalidación de coincidencia fuente/selección y huellas de copias completas, UI de vista previa y botón Reanudar, documentación y prueba de reinicio/corrupción posterior.
+- `npm run check` y pruebas de `test/exporter.test.mjs` pasan; falta ampliar regresiones, ejecutar suite completa y revisar/commitear.
+
+## Next Steps
+
+- Revisar edge cases de M3U/errores/selección y añadir pruebas de reanudación bloqueada por parciales o por checkpoint ajeno; luego ejecutar toda la suite.
+- Actualizar `docs/export.md` y roadmap final; commit #9, push, abrir PR contra #8, comentar issue #9.
+- Al integrar #8, retargetear #9 a `main`; dejar issue #9 abierto hasta merge.
+
+## Relevant Files
+
+- `app/exporter.mjs` — checkpoint persistente, validación de outputs y omisión segura de archivos verificados.
+- `web/app.js` — vista previa y acción de reanudar.
+- `test/exporter.test.mjs` — cancelación, reinicio y verificación de huellas.
+- `docs/export.md`, `docs/roadmap.md` — semántica y orden.
