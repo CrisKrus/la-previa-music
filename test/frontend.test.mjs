@@ -22,7 +22,7 @@ async function harness(options={}){
   for(const event of state.events){const lists=state.playlists.filter(p=>p.event_ids.includes(event.id));event.playlist_count=lists.length;event.track_count=lists.reduce((sum,p)=>sum+p.track_count,0);}
   return {ok:true,json:async()=>({event:state.events.find(e=>e.id===attach[1])})};
  }
- return {ok:true,json:async()=>url==='/api/playback'?{url:'/audio/'+'a'.repeat(64),track}:url==='/api/diagnostics'?{schemaVersion:1,app:{version:'0.2.0'},environment:{platform:'win32',arch:'x64'},events:[]}:url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url==='/api/history'?{history:[]}:url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
+ return {ok:true,json:async()=>url==='/api/playback'?{url:'/audio/'+'a'.repeat(64),track}:url==='/api/diagnostics'?{schemaVersion:1,app:{version:'0.2.0'},environment:{platform:'win32',arch:'x64'},events:[]}:url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url.startsWith('/api/history')?(options.historyPage?.(url)||{history:[],nextCursor:null,hasMore:false}):url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
  const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout','Player',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,showDiagnostics,downloadDiagnostics,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction,player,updatePlayer};');
  const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{},Player);return {app,nodes,get,location,state,requests,downloads,document};
 }
@@ -35,6 +35,15 @@ test('fiestas y listas muestran sus fechas, orden y formularios obligatorios',as
  h.location.hash='#playlist/list';await h.app.render();assert.match(h.get('#main').innerHTML,/M3U8/);assert.match(h.get('#main').innerHTML,/30 dic/);assert.match(h.get('#main').innerHTML,/data-action="move-up"/);
  h.app.eventForm();assert.match(h.get('#modal').innerHTML,/name="date" type="date" required/);
  h.app.playlistForm(null,'event');assert.match(h.get('#modal').innerHTML,/value="2026-12-31"/);assert.match(h.get('#modal').innerHTML,/name="intent"/);
+});
+test('el historial añade páginas sin duplicar decisiones y comunica el final',async()=>{
+ const row=(id,playlist_name)=>({id,kind:'membership',playlist_name,created_at:'2026-12-10T12:00:00.000Z',after:{},undone_at:null});
+ const h=await harness({historyPage:url=>url.includes('cursor=next')?{history:[row('second','Segunda lista')],nextCursor:null,hasMore:false}:{history:[row('first','Primera lista')],nextCursor:'next',hasMore:true}});
+ h.location.hash='#history';await h.app.render();
+ assert.match(h.get('#main').innerHTML,/Primera lista/);assert.match(h.get('#main').innerHTML,/Cargar más decisiones/);
+ await h.app.handleAction('history-more',{dataset:{}});
+ const html=h.get('#main').innerHTML;assert.match(html,/Primera lista/);assert.match(html,/Segunda lista/);assert.equal((html.match(/class="activity-item/g)||[]).length,2);assert.ok(!html.includes('Cargar más decisiones'));
+ assert.ok(h.requests.some(request=>request.url==='/api/history?limit=50&cursor=next'));
 });
 test('editor permite verificar propuestas y exportación exige vista previa',async()=>{
  const h=await harness();await h.app.editTrack('test-track');const drawer=h.get('#editor').innerHTML;assert.match(drawer,/Confianza media/);assert.match(drawer,/Aceptar propuesta/);assert.match(drawer,/Guardar y verificar/);assert.match(drawer,/No se deduce de los BPM/);
