@@ -22,9 +22,9 @@ async function harness(options={}){
   for(const event of state.events){const lists=state.playlists.filter(p=>p.event_ids.includes(event.id));event.playlist_count=lists.length;event.track_count=lists.reduce((sum,p)=>sum+p.track_count,0);}
   return {ok:true,json:async()=>({event:state.events.find(e=>e.id===attach[1])})};
  }
- return {ok:true,json:async()=>url==='/api/playback'?{url:'/audio/'+'a'.repeat(64),track}:url==='/api/diagnostics'?{schemaVersion:1,app:{version:'0.2.0'},environment:{platform:'win32',arch:'x64'},events:[]}:url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?{scan:{running:false},exportJob:{running:false}}:url.startsWith('/api/history')?(options.historyPage?.(url)||{history:[],nextCursor:null,hasMore:false}):url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
- const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout','Player',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,showDiagnostics,downloadDiagnostics,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction,player,updatePlayer};');
- const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{},Player);return {app,nodes,get,location,state,requests,downloads,document};
+ return {ok:true,json:async()=>url==='/api/playback'?{url:'/audio/'+'a'.repeat(64),track}:url==='/api/diagnostics'?{schemaVersion:1,app:{version:'0.2.0'},environment:{platform:'win32',arch:'x64'},events:[]}:url==='/api/state'?state:url.startsWith('/api/tracks?')?{tracks:[track],total:1,page:1,limit:40}:url==='/api/jobs'?(options.jobsResponse?.()||{scan:{running:false},exportJob:{running:false}}):url==='/api/export/cancel'?(options.cancelResponse?.()||{accepted:true,status:'cancelling',message:'La cancelación está en curso.'}):url.startsWith('/api/history')?(options.historyPage?.(url)||{history:[],nextCursor:null,hasMore:false}):url==='/api/playlists/list'?{playlist:{...state.playlists[0],tracks:[track]},recommendations:[]}:url==='/api/tracks/test-track'?{track}:{} };};
+ const run=new AsyncFunction('document','window','location','fetch','setInterval','setTimeout','clearTimeout','Player',source+'\nreturn {render,eventForm,playlistForm,sharingDialog,editTrack,exportDialog,showExportPreview,showDiagnostics,downloadDiagnostics,esc,eventListBrowserState,eventListBrowserResults,eventListBrowserSelection,handleAction,pollJobs,player,updatePlayer};');
+ const app=await run(document,window,location,fetch,()=>0,()=>0,()=>{},Player);return {app,nodes,get,location,state,requests,downloads,document,options};
 }
 test('renderiza biblioteca realista con estados y escapa metadatos',async()=>{
  const h=await harness();const html=h.get('#main').innerHTML;assert.match(html,/Tu biblioteca/);assert.match(html,/2[.,]?535/);assert.match(html,/Propuesta/);assert.match(html,/Clasificación inicial guardada/);assert.match(html,/data-filter="tag"/);assert.match(html,/function-chip/);assert.match(html,/Comodín/);assert.match(html,/&lt;script&gt;alert/);assert.ok(!html.includes('<script>alert'));assert.ok(!html.includes('undefined'));assert.ok(!html.includes('NaN'));
@@ -44,6 +44,12 @@ test('el historial añade páginas sin duplicar decisiones y comunica el final',
  await h.app.handleAction('history-more',{dataset:{}});
  const html=h.get('#main').innerHTML;assert.match(html,/Primera lista/);assert.match(html,/Segunda lista/);assert.equal((html.match(/class="activity-item/g)||[]).length,2);assert.ok(!html.includes('Cargar más decisiones'));
  assert.ok(h.requests.some(request=>request.url==='/api/history?limit=50&cursor=next'));
+});
+test('el banner de copia ofrece cancelar y comunica el estado solicitado',async()=>{
+ let cancelling=false;const h=await harness({jobsResponse:()=>({scan:{running:false},exportJob:{running:true,total:4,copied:1,status:cancelling?'cancelling':'running'}}),cancelResponse:()=>{cancelling=true;return {accepted:true,status:'cancelling',message:'La cancelación está en curso.'};}});
+ await h.app.pollJobs();assert.match(h.get('#job-banner').innerHTML,/Cancelar copia/);assert.match(h.get('#job-banner').innerHTML,/1\/4/);
+ await h.app.handleAction('cancel-export',{dataset:{}});assert.ok(h.requests.some(request=>request.url==='/api/export/cancel'&&request.method==='POST'));
+ assert.match(h.get('#job-banner').innerHTML,/Parando tras el archivo actual/);assert.ok(!h.get('#job-banner').innerHTML.includes('Cancelar copia'));
 });
 test('editor permite verificar propuestas y exportación exige vista previa',async()=>{
  const h=await harness();await h.app.editTrack('test-track');const drawer=h.get('#editor').innerHTML;assert.match(drawer,/Confianza media/);assert.match(drawer,/Aceptar propuesta/);assert.match(drawer,/Guardar y verificar/);assert.match(drawer,/No se deduce de los BPM/);

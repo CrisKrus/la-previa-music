@@ -101,6 +101,7 @@ export function createApp({source=path.resolve(process.env.MUSIC_SOURCE || path.
         const undo=p.match(/^\/api\/history\/([^/]+)\/undo$/);
         if(undo && method==='POST') return send(res,200,catalog.undo(undo[1]));
         if(p==='/api/export/preview' && method==='POST') return send(res,200,{plan:await exporter.preview(await body(req))});
+        if(p==='/api/export/cancel' && method==='POST') {await body(req);return send(res,200,exporter.cancel());}
         if(p==='/api/export/execute' && method==='POST') {const b=await body(req);return send(res,202,{job:await exporter.execute(b.token)});}
         return send(res,404,{error:'Ruta no encontrada.'});
       }

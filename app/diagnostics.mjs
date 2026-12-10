@@ -5,11 +5,12 @@ import os from 'node:os';
 export const APP_VERSION=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
 export const SOURCE_REASONS=['not_found','access_denied','busy','read_error','outside_library','not_file','size_changed','content_changed','timestamp_unverified','changed_during_check','marked_missing','scan_error'];
 const codes=['ENOENT','ENOTDIR','EACCES','EPERM','EBUSY','EIO','ENODEV','ENXIO','ENOSPC','EEXIST','EROFS','ENAMETOOLONG','ETIMEDOUT','SOURCE_OUTSIDE_LIBRARY','EXPORT_BUSY','EXPORT_PREVIEW_EXPIRED','EXPORT_BLOCKED','EXPORT_SELECTION_CHANGED','EXPORT_REVALIDATION_FAILED','SOURCE_CHANGED_DURING_COPY'];
-const operations=['state','tracks','history','jobs','directories','scan','classification','events','playlists','export_preview','export_execute','unknown'];
+const operations=['state','tracks','history','jobs','directories','scan','classification','events','playlists','export_preview','export_execute','export_cancel','unknown'];
 export const diagnosticCode=code=>codes.includes(code)?code:'UNKNOWN';
 export function diagnosticOperation(pathname){
  if(pathname==='/api/export/preview')return 'export_preview';
  if(pathname==='/api/export/execute')return 'export_execute';
+ if(pathname==='/api/export/cancel')return 'export_cancel';
  if(pathname.startsWith('/api/proposals/'))return 'classification';
  return ['state','tracks','history','jobs','directories','scan','events','playlists'].find(name=>pathname===`/api/${name}`||pathname.startsWith(`/api/${name}/`))||'unknown';
 }
@@ -28,6 +29,7 @@ export class Diagnostics {
    case 'scan_failed':details={code:diagnosticCode(input.code)};break;
    case 'export_preview':details={canExport:input.canExport===true,files:count(input.files?.length),conflicts:count(input.conflicts?.length),insufficientSpace:input.free<input.bytes+1024*1024,reasons:tally((input.sourceIssues||[]).map(i=>i.reason),SOURCE_REASONS),codes:tally((input.sourceIssues||[]).map(i=>diagnosticCode(i.code)),[...codes,'UNKNOWN'])};break;
    case 'export_started':case 'export_finished':details={total:count(input.total),copied:count(input.copied)};break;
+   case 'export_cancelled':details={total:count(input.total),copied:count(input.copied)};break;
    case 'export_failed':details={total:count(input.total),copied:count(input.copied),code:diagnosticCode(input.code)};break;
    default:return;
   }

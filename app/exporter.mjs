@@ -25,7 +25,7 @@ async function checkParents(destination, relative) {
   }
 }
 export class Exporter {
-  constructor(catalog, source, {diagnostics}={}) {this.diagnostics=diagnostics;this.catalog=catalog;this.source=source;this.plans=new Map();this.job={running:false};}
+  constructor(catalog, source, {diagnostics,copyFile:copy=copyFile,writeFile:write=writeFile}={}) {this.diagnostics=diagnostics;this.catalog=catalog;this.source=source;this.copyFile=copy;this.writeFile=write;this.plans=new Map();this.job={running:false,status:'idle'};this.cancelRequested=false;}
   signature(lists) {return createHash('sha256').update(JSON.stringify(lists.map(l=>({id:l.id,name:l.name,date:l.date,tracks:l.tracks.map(t=>[t.id,t.path,t.size,t.sha256,t.missing,t.error])})))).digest('hex');}
   lists(scope,id) {
     if(scope==='playlist') return [this.catalog.playlist(id)];
@@ -81,7 +81,7 @@ export class Exporter {
   }
   async execute(token) {
     if(this.job.running || this.starting) throw exportError('EXPORT_BUSY','Ya hay una exportación en curso.');
-    this.starting=true;
+    this.starting=true;this.cancelRequested=false;
     try {
     const plan=this.plans.get(token);
     if(!plan || Date.now()-plan.createdAt>15*60*1000) throw exportError('EXPORT_PREVIEW_EXPIRED','La vista previa ha caducado. Genera otra.');
@@ -91,15 +91,31 @@ export class Exporter {
     this.plans.delete(fresh.token);
     if(!fresh.canExport || fresh.destination!==plan.destination || fresh.root!==plan.root) throw exportError('EXPORT_REVALIDATION_FAILED','El destino o los archivos han cambiado. Genera otra vista previa.');
     this.plans.delete(token);
-    this.job={running:true,total:plan.files.length,copied:0,bytes:0,errors:[],destination:path.join(plan.destination,plan.root),startedAt:new Date().toISOString()};
+    if(this.cancelRequested){
+      this.job={running:false,status:'cancelled',cancelled:true,total:plan.files.length,copied:0,bytes:0,errors:[],destination:path.join(plan.destination,plan.root),finishedAt:new Date().toISOString(),message:'Copia cancelada antes de iniciar; no se escribió ningún archivo.'};
+      this.diagnostics?.record('export_cancelled',this.job);return {...this.job};
+    }
+    this.job={running:true,status:'running',cancelRequested:false,finalizing:false,total:plan.files.length,copied:0,bytes:0,errors:[],destination:path.join(plan.destination,plan.root),startedAt:new Date().toISOString()};
     this.diagnostics?.record('export_started',this.job);
-    this.pending=this.copy(plan).catch(e=>{this.diagnostics?.record('export_failed',{...this.job,code:e.code});this.job.errors.push(e.message);this.job.running=false;});
+    this.pending=this.copy(plan).catch(e=>{this.diagnostics?.record('export_failed',{...this.job,code:e.code});this.job.errors.push(`${e.code||'ERROR'}: Error al preparar la copia.`);this.job.running=false;this.job.status='failed';});
     return {...this.job};
     } finally { this.starting=false; }
+  }
+  cancel() {
+    if(this.starting && !this.job.running){
+      this.cancelRequested=true;
+      return {accepted:true,status:'cancelling',message:'La cancelación se aplicará antes de iniciar la copia.'};
+    }
+    if(!this.job.running)return {accepted:false,status:this.job.status||'idle',message:'No hay una copia en curso que se pueda cancelar.'};
+    if(this.job.finalizing)return {accepted:false,status:'finalizing',message:'La copia está terminando; ya no se puede cancelar.'};
+    if(this.cancelRequested)return {accepted:true,status:'cancelling',message:'La cancelación ya está solicitada.'};
+    this.cancelRequested=true;this.job.cancelRequested=true;this.job.status='cancelling';
+    return {accepted:true,status:'cancelling',message:'Se terminará el archivo que ya se está copiando y no empezarán más.'};
   }
   async copy(plan) {
     try {
       for(const file of plan.files) {
+        if(this.cancelRequested)throw exportError('EXPORT_CANCELLED','La exportación se canceló.');
         const currentSource=await safeSource(this.source,this.catalog.track(file.trackId).path);
         const info=await stat(currentSource);
         if(currentSource!==file.source || info.size!==file.size || info.mtimeMs!==file.mtime) throw exportError('SOURCE_CHANGED_DURING_COPY',`El archivo «${file.title}» ha cambiado. Se ha detenido la copia.`);
@@ -107,24 +123,36 @@ export class Exporter {
         const target=path.join(plan.destination,file.relative);
         if(inside(await realpath(this.source),target)) throw new Error('Destino no permitido.');
         await mkdir(path.dirname(target),{recursive:true});
-        await copyFile(currentSource,target,constants.COPYFILE_EXCL);
+        if(this.cancelRequested)throw exportError('EXPORT_CANCELLED','La exportación se canceló.');
+        await this.copyFile(currentSource,target,constants.COPYFILE_EXCL);
         this.job.copied++; this.job.bytes+=file.size;
+        if(this.cancelRequested)throw exportError('EXPORT_CANCELLED','La exportación se canceló.');
       }
       for(const list of plan.lists) {
+        if(this.cancelRequested)throw exportError('EXPORT_CANCELLED','La exportación se canceló.');
         const files=plan.files.filter(f=>f.playlistId===list.id);
         if(!files.length) continue;
         const folder=path.dirname(files[0].relative);
         const m3u='#EXTM3U\n'+files.map(f=>path.basename(f.relative)).join('\n')+'\n';
         const playlistPath=path.join(folder,'La Previa.m3u8');
         await checkParents(plan.destination,playlistPath);
-        await writeFile(path.join(plan.destination,playlistPath),m3u,{flag:'wx'});
+        await this.writeFile(path.join(plan.destination,playlistPath),m3u,{flag:'wx'});
       }
+      if(this.cancelRequested)throw exportError('EXPORT_CANCELLED','La exportación se canceló.');
       const manifest=path.join(plan.root,`la-previa-${randomUUID()}.json`);
       await checkParents(plan.destination,manifest);
-      await writeFile(path.join(plan.destination,manifest),JSON.stringify({exportedAt:new Date().toISOString(),lists:plan.lists,files:plan.files.map(({source,mtime,...f})=>f)},null,2),{flag:'wx'});
-    } catch(e) {this.diagnostics?.record('export_failed',{...this.job,code:e.code});this.job.errors.push(`${e.message} Las copias completadas se conservan; no se ha borrado ni sobrescrito ningún archivo.`);}
-    if(!this.job.errors.length)this.diagnostics?.record('export_finished',this.job);
-    this.job.running=false;this.job.finishedAt=new Date().toISOString();
+      this.job.finalizing=true;this.job.status='finalizing';
+      await this.writeFile(path.join(plan.destination,manifest),JSON.stringify({exportedAt:new Date().toISOString(),lists:plan.lists,files:plan.files.map(({source,mtime,...f})=>f)},null,2),{flag:'wx'});
+    } catch(e) {
+      if(e.code==='EXPORT_CANCELLED'){
+        this.job.cancelled=true;this.job.status='cancelled';this.job.message=`Copia cancelada. Se conservaron ${this.job.copied} archivos completos; revisa también el archivo que estaba en curso.`;
+        this.diagnostics?.record('export_cancelled',this.job);
+      }else{
+        this.job.status='failed';this.diagnostics?.record('export_failed',{...this.job,code:e.code});this.job.errors.push(`${e.code||'ERROR'}: Error durante la copia. Las copias completadas y cualquier archivo parcial se conservan; no se ha borrado ni sobrescrito ningún archivo.`);
+      }
+    }
+    if(!this.job.errors.length&&!this.job.cancelled){this.job.status='completed';this.diagnostics?.record('export_finished',this.job);}
+    this.job.running=false;this.job.finalizing=false;this.job.finishedAt=new Date().toISOString();
     return this.job;
   }
 }

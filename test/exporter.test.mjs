@@ -1,12 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { mkdir, writeFile, readFile, symlink, stat, appendFile, utimes, rm } from 'node:fs/promises';
+import { copyFile, mkdir, writeFile, readFile, readdir, symlink, stat, appendFile, utimes, rm } from 'node:fs/promises';
 import { Exporter, safeName } from '../app/exporter.mjs';
 import { inspectExportSource, sourceFailure } from '../app/export-validation.mjs';
 import { scanLibrary, hashFile } from '../app/scanner.mjs';
 import { workspace } from './helpers.mjs';
 async function setup(t){const w=await workspace(t);await scanLibrary(w);const event=w.catalog.saveEvent({name:'Fiesta / prueba',date:'2026-12-31'});const list=w.catalog.savePlaylist({name:'Electrónica',date:'2026-12-30',event_id:event.id,intent:'Electrónica'});w.catalog.addToPlaylist(list.id,w.catalog.allTracks().map(t=>t.id));return {...w,event,list,exporter:new Exporter(w.catalog,w.source)};}
+test('cancela antes de iniciar durante la revalidación y rechaza cancelaciones después de terminar',async t=>{
+ const w=await setup(t),plan=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});
+ const revalidate=w.exporter.preview.bind(w.exporter);let release;const gate=new Promise(resolve=>release=resolve);w.exporter.preview=async input=>{await gate;return revalidate(input);};
+ const starting=w.exporter.execute(plan.token);assert.equal(w.exporter.starting,true);
+ assert.equal(w.exporter.cancel().accepted,true);release();const started=await starting;
+ assert.equal(started.status,'cancelled');assert.equal(started.copied,0);assert.equal(w.exporter.job.running,false);
+ const fresh=await revalidate({scope:'playlist',id:w.list.id,destination:w.destination});await w.exporter.execute(fresh.token);await w.exporter.pending;
+ const after=w.exporter.cancel();assert.equal(after.accepted,false);assert.equal(w.exporter.job.status,'completed');
+});
+
+test('cancela en un límite seguro tras completar el archivo actual y no genera auxiliares de éxito',async t=>{
+ const w=await setup(t);let entered,release;const copying=new Promise(resolve=>entered=resolve),gate=new Promise(resolve=>release=resolve);
+ w.exporter=new Exporter(w.catalog,w.source,{copyFile:async(source,target,flags)=>{entered();await gate;return copyFile(source,target,flags);}});
+ const plan=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});await w.exporter.execute(plan.token);await copying;
+ assert.equal(w.exporter.cancel().accepted,true);assert.equal(w.exporter.cancel().accepted,true);release();await w.exporter.pending;
+ assert.equal(w.exporter.job.status,'cancelled',JSON.stringify(w.exporter.job));assert.equal(w.exporter.job.copied,1);assert.equal(w.exporter.job.errors.length,0);
+ assert.ok(await readFile(path.join(w.destination,plan.files[0].relative)));
+ await assert.rejects(readFile(path.join(w.destination,plan.files[1].relative)),{code:'ENOENT'});
+ await assert.rejects(readFile(path.join(w.destination,plan.root,'La Previa.m3u8')),{code:'ENOENT'});
+ const entries=await readdir(path.join(w.destination,plan.root));assert.ok(!entries.some(name=>name.startsWith('la-previa-')&&name.endsWith('.json')));
+});
+
+test('una desconexión concurrente con la cancelación conserva el parcial y no empieza otra canción',async t=>{
+ const w=await setup(t);let entered,release;const copying=new Promise(resolve=>entered=resolve),gate=new Promise(resolve=>release=resolve);let calls=0;
+ w.exporter=new Exporter(w.catalog,w.source,{copyFile:async(_source,target)=>{calls++;entered();await gate;await writeFile(target,'parcial');throw Object.assign(new Error('un detalle que no debe mostrarse'),{code:'EIO'});}});
+ const plan=await w.exporter.preview({scope:'playlist',id:w.list.id,destination:w.destination});await w.exporter.execute(plan.token);await copying;assert.equal(w.exporter.cancel().accepted,true);release();await w.exporter.pending;
+ assert.equal(w.exporter.job.status,'failed');assert.equal(w.exporter.job.copied,0);assert.equal(calls,1);
+ assert.equal(await readFile(path.join(w.destination,plan.files[0].relative),'utf8'),'parcial');
+ assert.ok(w.exporter.job.errors[0].includes('archivo parcial'));assert.ok(!w.exporter.job.errors[0].includes('detalle que no debe mostrarse'));
+});
 test('vista previa no escribe; copia con fecha y orden, M3U8 y originales intactos',async t=>{
  const w=await setup(t);const before=await hashFile(path.join(w.source,'tema-1.mp3'));
  const p=await w.exporter.preview({scope:'event',id:w.event.id,destination:w.destination});assert.equal(p.canExport,true);assert.equal(p.files.length,2);assert.match(p.files[0].relative,/2026-12-31/);assert.match(p.files[0].relative,/2026-12-30/);assert.match(p.files[0].relative,/001 - /);assert.equal(p.files[0].source,undefined);
