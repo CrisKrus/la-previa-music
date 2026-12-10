@@ -744,3 +744,48 @@ Implementar y desplegar el reproductor integrado (#19) en descargables públicos
 - `web/player.js`, `web/app.js`, `web/index.html`, `web/styles.css` — controlador, controles persistentes e interfaz.
 - `desktop/playback-smoke.mjs`, `test/playback-http.test.mjs`, `test/player.test.mjs`, `test/fixtures/playback.mp3` — verificación real con audio sintético.
 - `docs/playback.md`, `docs/roadmap.md`, `docs/project-state.md` — guía, estado del roadmap y continuidad de proyecto.
+
+## Goal
+
+Continuar el desarrollo sin esperar a la prueba externa de Windows; abordar el siguiente pendiente técnico del roadmap (#6: identidad al mover/renombrar pistas).
+
+## Instructions
+
+- El usuario de Windows todavía no ha podido probar la app; seguir desarrollando mientras llega esa evidencia.
+- Las validaciones humanas #2, #4, #19, #20 y #21 permanecen abiertas y no bloquean tareas de código.
+- Cada cambio lógico lleva su propio commit tras `npm run check` y `npm test`; no modificar ni versionar `src/` ni datos musicales.
+- No hacer push ni publicar una versión sin solicitud explícita; la implementación queda local hasta decidir el siguiente paso de publicación.
+
+## Discoveries
+
+- SHA-256 completo permite reconocer una ruta nueva como movimiento solo cuando el hash es único en el catálogo y hay una única ruta nueva/modificada con el mismo contenido.
+- Para evitar atribuciones incorrectas, un hash duplicado en el catálogo o múltiples destinos candidatos no dispara una reconciliación automática. Un movimiento con ruta reutilizada y un intercambio de rutas requieren staging transaccional para respetar `UNIQUE(path)`.
+- Si se reutiliza el ID determinista asociado a la ruta anterior después de mover esa pista, la nueva canción que ocupa esa ruta necesita UUID para evitar colisión de ID.
+- Node 20 está en `/usr/local/bin` en este entorno y no soporta `node:sqlite`; usar Node 24 explícitamente con `PATH="$HOME/.nvm/versions/node/v24.14.0/bin:$PATH"` para pruebas.
+- Engram no está habilitado en las herramientas de esta sesión; esta nota conserva la continuidad.
+
+## Accomplished
+
+- `app/scanner.mjs` detecta movimientos inequívocos por hash, conserva ID/relaciones, y reconcilia ciclos de rutas en transacción.
+- Pruebas cubren conservación de clasificación/listas/historial, hashes duplicados y varios destinos, contenido cambiado, ruta reutilizada e intercambio de rutas.
+- `docs/data.md` documenta los criterios y limitaciones; `docs/roadmap.md` refleja que #6 sigue aunque la beta esté pendiente.
+- `npm run check` correcto; `npm test`: 136 pasan, 0 fallan.
+
+## Next Steps
+
+- Revisar el diff, crear el commit atómico de #6 y comprobar estado limpio. No hacer push todavía sin autorización explícita.
+- Tras integrar #6, continuar con #7; luego #8 antes de #9. #13 se puede investigar aparte y #10–#12 esperan revisión de clasificación #3.
+- Mantener #2/#4/#19/#20/#21 abiertos hasta recibir pruebas reales; no interpretar silencio como aprobación.
+
+## Relevant Files
+
+- `app/scanner.mjs` — escaneo incremental y reconciliación conservadora de rutas por SHA-256.
+- `test/scanner.test.mjs` — casos sintéticos de movimiento, duplicados, cambios y rutas reutilizadas.
+- `docs/data.md`, `docs/roadmap.md` — límites de identidad y orden de trabajo mientras continúa la beta.
+
+## Corrección de CI — glob en herramientas de empaquetado (2026-12-10)
+
+**What:** fijado `glob@14.0.6` mediante overrides de npm/pnpm para resolver `GHSA-c6wh-w8c3-cv3g`, que hizo fallar la auditoría de la PR #22 al afectar `glob@7.2.3` transitivo de las herramientas. La versión corregida indicada por el mantenedor es 14.0.6; mantener la auditoría, no ignorarla.
+**Why:** el workflow ejecuta `npm audit --audit-level=moderate`; el nuevo advisory apareció después de la publicación v0.4.0 y bloqueaba las PRs aunque el código de aplicación no añadiera dependencias.
+**Where:** `package.json`, `package-lock.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` y regresión de `test/distribution.test.mjs`.
+**Learned:** el cambio es de versión mayor respecto al glob antiguo; `npm ci`, las pruebas, el empaquetado local Electron y smoke real con audio comprobaron que los consumidores actuales siguen funcionando. Auditoría local: 0 vulnerabilidades.

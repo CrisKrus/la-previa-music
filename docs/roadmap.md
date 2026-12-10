@@ -8,7 +8,7 @@ Estado del producto tras `v0.4.0`. Las capacidades entregadas y el trabajo futur
 
 El [issue índice #1](https://github.com/CrisKrus/la-previa-music/issues/1), fijado en GitHub, agrupa los 13 pendientes originales desglosados en 17 issues, más la nueva reproducción integrada: **18 issues accionables**. Cada uno define objetivo, alcance, criterios de aceptación, dependencias y referencias de implementación. GitHub Issues es la fuente del estado operativo; estas casillas se actualizarán al revisar el roadmap, no automáticamente.
 
-- **P1:** primero la reproducción integrada; después validar el uso actual y resolver la decisión de licencia.
+- **P1:** completar validaciones reales cuando haya equipos/personas disponibles y resolver la decisión de licencia. Estas validaciones no bloquean el desarrollo.
 - **P2:** robustez y mejoras respaldadas por evidencia.
 - **P3:** exploraciones futuras, sin compromiso de implementación.
 
@@ -17,6 +17,8 @@ Los tres milestones son grupos temáticos, **no versiones ni fechas de entrega**
 ## Incidencias de la beta en curso
 
 La petición del 01/12/2026 abre una intervención puntual antes de continuar el backlog: [#20](https://github.com/CrisKrus/la-previa-music/issues/20) (bloqueo Windows y claridad de exportación) y [#21](https://github.com/CrisKrus/la-previa-music/issues/21) (informes técnicos locales y reportes guiados). Las correcciones y los informes están publicados en [v0.3.0](https://github.com/CrisKrus/la-previa-music/releases/tag/v0.3.0), con pruebas y smoke nativos Windows/Linux. Quedan la revisión visual/manual y el contraste del equipo afectado. No se consideran resueltos los issues de validación #2/#4 ni se cambia el orden relativo del backlog anterior.
+
+El usuario de Windows aún no ha podido probar la aplicación. #2, #4, #19, #20 y #21 siguen abiertos para la evidencia humana correspondiente, pero no bloquean el desarrollo. La siguiente tarea de implementación es **#6**, seguida de #7; #8 precede a #9. #10–#12 se retomarán tras revisar propuestas de clasificación (#3). La decisión de licencia (#13) puede trabajarse en paralelo.
 
 ## Reproducción integrada · Publicada en v0.4.0; pendiente QA humana
 
@@ -46,7 +48,7 @@ Solicitado expresamente el 01/12/2026: escuchar desde biblioteca y listas, con p
 
 ## 02 · Biblioteca y flujos robustos
 
-La reproducción integrada [#19](https://github.com/CrisKrus/la-previa-music/issues/19) pertenece también a este hito y se muestra arriba por ser la siguiente tarea.
+La reproducción integrada [#19](https://github.com/CrisKrus/la-previa-music/issues/19) pertenece también a este hito; está publicada y pendiente solo de QA humana.
 
 [Ver milestone](https://github.com/CrisKrus/la-previa-music/milestone/2)
 
